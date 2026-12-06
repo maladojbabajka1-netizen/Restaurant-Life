@@ -1,27 +1,15 @@
--- Restaurant Life - Roblox Studio one-click installer
--- Run this whole file in Roblox Studio's Command Bar while in Edit mode.
--- No Rojo required. Re-running replaces the generated scripts.
-
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
-local StarterPlayer = game:GetService("StarterPlayer")
-local StarterPlayerScripts = StarterPlayer:WaitForChild("StarterPlayerScripts")
-
-local function replace(parent, className, name, source)
-    local old = parent:FindFirstChild(name)
-    if old then old:Destroy() end
-    local obj = Instance.new(className)
-    obj.Name = name
-    obj.Source = source
-    obj.Parent = parent
-    return obj
+-- Restaurant Life full installer. Run in Roblox Studio Command Bar (Edit mode).
+-- Installs the current Paris map, guest, cooking and UI scripts without Rojo.
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local ServerScriptService=game:GetService("ServerScriptService")
+local StarterPlayerScripts=game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
+local shared=ReplicatedStorage:FindFirstChild("Shared") or Instance.new("Folder")
+shared.Name="Shared";shared.Parent=ReplicatedStorage
+local function replace(parent,className,name,source)
+ local old=parent:FindFirstChild(name);if old then old:Destroy() end
+ local obj=Instance.new(className);obj.Name=name;obj.Source=source;obj.Parent=parent;return obj
 end
-
-local shared = ReplicatedStorage:FindFirstChild("Shared") or Instance.new("Folder")
-shared.Name = "Shared"
-shared.Parent = ReplicatedStorage
-
-replace(shared, "ModuleScript", "GameConfig", [==[
+replace(shared,"ModuleScript","GameConfig",[==[
 local Config = {}
 Config.StartingCash = 750
 Config.CustomerInterval = 14
@@ -64,160 +52,146 @@ Config.ExteriorStyles={
 }
 return Config
 ]==])
-replace(ServerScriptService, "Script", "RestaurantMain", [==[
-local Players=game:GetService("Players")
-local ReplicatedStorage=game:GetService("ReplicatedStorage")
-local TweenService=game:GetService("TweenService")
-local Config=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+replace(ServerScriptService,"Script","RestaurantMain",[==[
+-- Restaurant Life: active restaurant, hands-on cooking and rarity-aware guests.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 
-local remotes=Instance.new("Folder")
-remotes.Name="RestaurantRemotes"
-remotes.Parent=ReplicatedStorage
-local function makeRemote(name)
- local event=Instance.new("RemoteEvent")
- event.Name=name
- event.Parent=remotes
- return event
+local remotes = ReplicatedStorage:FindFirstChild("RestaurantRemotes") or Instance.new("Folder")
+remotes.Name = "RestaurantRemotes"; remotes.Parent = ReplicatedStorage
+local function remote(name)
+ local r = remotes:FindFirstChild(name) or Instance.new("RemoteEvent")
+ r.Name = name; r.Parent = remotes; return r
 end
-local OrderEvent=makeRemote("Order")
-local NotifyEvent=makeRemote("Notify")
-local CustomizeEvent=makeRemote("Customize")
-local StateEvent=makeRemote("State")
-
-local world=Instance.new("Folder")
-world.Name="RestaurantWorld"
-world.Parent=workspace
-local customers=Instance.new("Folder")
-customers.Name="Customers"
-customers.Parent=world
+local OrderEvent, NotifyEvent, CustomizeEvent, StateEvent =
+ remote("Order"), remote("Notify"), remote("Customize"), remote("State")
+local world = workspace:FindFirstChild("RestaurantWorld") or Instance.new("Folder")
+world.Name = "RestaurantWorld"; world.Parent = workspace
+local customers = world:FindFirstChild("Customers") or Instance.new("Folder")
+customers.Name = "Customers"; customers.Parent = world
+world:SetAttribute("IsOpen", true)
 
 local function part(parent,name,size,cf,color,material)
- local p=Instance.new("Part")
- p.Name=name;p.Size=size;p.CFrame=cf;p.Anchored=true;p.Color=color
- p.Material=material or Enum.Material.SmoothPlastic
- p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent
+ local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
+ p.Color=color; p.Material=material or Enum.Material.SmoothPlastic
+ p.TopSurface=Enum.SurfaceType.Smooth; p.BottomSurface=Enum.SurfaceType.Smooth; p.Parent=parent
  return p
 end
-part(world,"Floor",Vector3.new(72,1,58),CFrame.new(0,0,0),Color3.fromRGB(231,220,202),Enum.Material.WoodPlanks)
-part(world,"BackWall",Vector3.new(72,18,1),CFrame.new(0,9,-29),Color3.fromRGB(244,235,219))
-part(world,"LeftWall",Vector3.new(1,18,58),CFrame.new(-36,9,0),Color3.fromRGB(244,235,219))
-part(world,"RightWall",Vector3.new(1,18,58),CFrame.new(36,9,0),Color3.fromRGB(244,235,219))
-part(world,"Counter",Vector3.new(20,3,3),CFrame.new(0,2,-17),Color3.fromRGB(122,85,65),Enum.Material.Wood)
-part(world,"CounterTop",Vector3.new(21,.35,3.4),CFrame.new(0,3.65,-17),Color3.fromRGB(239,222,194),Enum.Material.Marble)
-part(world,"KitchenIsland",Vector3.new(16,2,5),CFrame.new(-18,1.5,-8),Color3.fromRGB(89,94,99),Enum.Material.Metal)
-part(world,"KitchenTop",Vector3.new(16.5,.3,5.5),CFrame.new(-18,2.65,-8),Color3.fromRGB(211,207,197),Enum.Material.Marble)
-local function makeTable(x,z)
- local m=Instance.new("Model");m.Name="DiningTable";m.Parent=world
- part(m,"TableTop",Vector3.new(6,.5,5),CFrame.new(x,3,z),Color3.fromRGB(153,111,83),Enum.Material.Wood)
- part(m,"TableLeg",Vector3.new(.6,2.5,.6),CFrame.new(x,1.5,z),Color3.fromRGB(92,75,65),Enum.Material.Wood)
- for _,dx in ipairs({-4,4}) do
-  local seat=Instance.new("Seat")
-  seat.Name="CustomerSeat";seat.Size=Vector3.new(2,.5,2);seat.CFrame=CFrame.new(x+dx,1.8,z)
-  seat.Anchored=true;seat.Color=Color3.fromRGB(190,151,129);seat.Material=Enum.Material.Fabric;seat.Parent=m
-  part(m,"ChairBack",Vector3.new(2,2,.4),CFrame.new(x+dx,2.8,z-1),Color3.fromRGB(190,151,129),Enum.Material.Fabric)
+if not world:FindFirstChild("Floor") then
+ part(world,"Floor",Vector3.new(72,1,58),CFrame.new(0,0,0),Color3.fromRGB(230,218,196),Enum.Material.WoodPlanks)
+ part(world,"BackWall",Vector3.new(72,18,1),CFrame.new(0,9,-29),Color3.fromRGB(242,232,213))
+ part(world,"LeftWall",Vector3.new(1,18,58),CFrame.new(-36,9,0),Color3.fromRGB(242,232,213))
+ part(world,"RightWall",Vector3.new(1,18,58),CFrame.new(36,9,0),Color3.fromRGB(242,232,213))
+ -- Front stays open for a real entrance; the decorative frame and doors are built by WorldUpgrade.
+ part(world,"KitchenCounter",Vector3.new(17,2,4),CFrame.new(-19,1.5,-10),Color3.fromRGB(95,75,61),Enum.Material.Wood)
+ part(world,"KitchenStoneTop",Vector3.new(17.5,.35,4.5),CFrame.new(-19,2.7,-10),Color3.fromRGB(235,226,210),Enum.Material.Marble)
+ part(world,"ServiceCounter",Vector3.new(19,3,3),CFrame.new(1,2,-18),Color3.fromRGB(105,71,55),Enum.Material.Wood)
+ part(world,"ServiceCounterTop",Vector3.new(20,.35,3.5),CFrame.new(1,3.7,-18),Color3.fromRGB(239,225,199),Enum.Material.Marble)
+ local function tableSet(x,z)
+  local m=Instance.new("Model");m.Name="DiningTable";m.Parent=world
+  part(m,"TableTop",Vector3.new(6,.5,5),CFrame.new(x,3,z),Color3.fromRGB(133,88,62),Enum.Material.Wood)
+  part(m,"Pedestal",Vector3.new(.7,2.5,.7),CFrame.new(x,1.5,z),Color3.fromRGB(79,60,48),Enum.Material.Wood)
+  for _,dx in ipairs({-4,4}) do
+   local seat=Instance.new("Seat");seat.Name="CustomerSeat";seat.Size=Vector3.new(2,.5,2)
+   seat.CFrame=CFrame.new(x+dx,1.8,z);seat.Anchored=true;seat.Color=Color3.fromRGB(166,112,91)
+   seat.Material=Enum.Material.Fabric;seat.Parent=m
+   part(m,"ChairBack",Vector3.new(2,2,.4),CFrame.new(x+dx,2.8,z-1),Color3.fromRGB(166,112,91),Enum.Material.Fabric)
+  end
  end
-end
-makeTable(15,7);makeTable(15,-7);makeTable(0,10);makeTable(0,21)
-part(world,"WelcomeMat",Vector3.new(14,.15,5),CFrame.new(0,.6,27),Color3.fromRGB(181,143,126),Enum.Material.Fabric)
-local exteriorParts={}
-for i=1,5 do
- local x=-27+i*13
- table.insert(exteriorParts,part(world,"Planter",Vector3.new(5,1,3),CFrame.new(x,.7,32),Color3.fromRGB(125,159,117),Enum.Material.Wood))
- table.insert(exteriorParts,part(world,"Greenery",Vector3.new(4,.4,2),CFrame.new(x,1.4,32),Color3.fromRGB(96,142,91),Enum.Material.Grass))
+ tableSet(15,7); tableSet(15,-7); tableSet(0,10); tableSet(0,21)
 end
 
-local function createFood(id,position)
- local model=Instance.new("Model");model.Name="Dish_"..id;model.Parent=world
- local plate=part(model,"CeramicPlate",Vector3.new(.25,3.2,3.2),CFrame.new(position)*CFrame.Angles(0,0,math.rad(90)),Color3.fromRGB(250,247,239),Enum.Material.Ceramic)
+local function makeDish(dish, pos)
+ local m=Instance.new("Model");m.Name="Prepared_"..dish.id;m.Parent=world
+ local plate=part(m,"Plate",Vector3.new(.25,3,3),CFrame.new(pos)*CFrame.Angles(0,0,math.rad(90)),Color3.fromRGB(250,247,239),Enum.Material.Ceramic)
  plate.Shape=Enum.PartType.Cylinder
- local function food(name,size,offset,color,shape)
-  local p=part(model,name,size,CFrame.new(position+offset),color)
-  p.Shape=shape or Enum.PartType.Ball
-  return p
- end
- if id=="pizza" then
-  food("Crust",Vector3.new(.3,2.4,2.4),Vector3.new(0,.35,0),Color3.fromRGB(218,157,75),Enum.PartType.Cylinder)
-  for i=1,6 do local a=math.pi*2*i/6;food("Tomato",Vector3.new(.18,.4,.4),Vector3.new(.24,.45*math.cos(a),.45*math.sin(a)),Color3.fromRGB(190,65,53)) end
- elseif id=="sushi" then
-  for i=1,5 do food("Rice",Vector3.new(.65,.35,.65),Vector3.new(0,.45,-1.05+i*.42),Color3.fromRGB(250,247,232));food("Salmon",Vector3.new(.35,.18,.7),Vector3.new(.15,.68,-1.05+i*.42),Color3.fromRGB(235,130,119)) end
- elseif id=="ramen" then
-  local bowl=food("Bowl",Vector3.new(1.2,2.4,2.4),Vector3.new(0,.65,0),Color3.fromRGB(237,231,215),Enum.PartType.Cylinder)
-  bowl.CFrame=bowl.CFrame*CFrame.Angles(0,0,math.rad(90))
-  food("Broth",Vector3.new(.12,1.9,1.9),Vector3.new(0,1.2,0),Color3.fromRGB(222,164,86),Enum.PartType.Cylinder)
-  for i=1,4 do food("Noodles",Vector3.new(.12,.5,.5),Vector3.new(0,1.35,(i-2.5)*.35),Color3.fromRGB(246,211,130)) end
-  food("Egg",Vector3.new(.2,.5,.5),Vector3.new(.45,1.45,.2),Color3.fromRGB(248,225,163))
- elseif id=="burger" then
-  food("BottomBun",Vector3.new(.55,1.8,1.8),Vector3.new(0,.55,0),Color3.fromRGB(202,139,72),Enum.PartType.Cylinder)
-  food("Patty",Vector3.new(.35,1.65,1.65),Vector3.new(0,.95,0),Color3.fromRGB(105,62,43),Enum.PartType.Cylinder)
-  food("Lettuce",Vector3.new(.15,1.8,1.8),Vector3.new(0,1.2,0),Color3.fromRGB(106,157,83),Enum.PartType.Cylinder)
-  food("TopBun",Vector3.new(.7,1.8,1.8),Vector3.new(0,1.55,0),Color3.fromRGB(221,163,91),Enum.PartType.Cylinder)
- elseif id=="taco" then
-  food("TacoShell",Vector3.new(.6,1.9,1.1),Vector3.new(0,.65,0),Color3.fromRGB(228,185,95),Enum.PartType.Wedge)
-  food("Filling",Vector3.new(.35,1.2,.65),Vector3.new(0,.9,0),Color3.fromRGB(115,143,76))
- elseif id=="croissant" then
-  food("Pastry",Vector3.new(.65,1.8,.8),Vector3.new(0,.65,0),Color3.fromRGB(209,146,70))
- else
-  food("Main",Vector3.new(.65,1.8,1.8),Vector3.new(0,.65,0),Color3.fromRGB(217,171,106),Enum.PartType.Cylinder)
-  food("Garnish",Vector3.new(.2,.55,.55),Vector3.new(.2,1.1,.2),Color3.fromRGB(102,151,79))
- end
- return model
+ local topping=part(m,"Food",Vector3.new(.45,1.9,1.9),CFrame.new(pos+Vector3.new(0,.35,0)),dish.color)
+ topping.Shape=Enum.PartType.Cylinder
+ local garnish=part(m,"Garnish",Vector3.new(.18,.65,.65),CFrame.new(pos+Vector3.new(.1,.7,.15)),Color3.fromRGB(93,143,80))
+ garnish.Shape=Enum.PartType.Ball
+ return m
 end
 
-local function cookAnimation(dishId)
- local pan=part(world,"Pan",Vector3.new(.35,4,3),CFrame.new(-18,4,-8),Color3.fromRGB(70,75,82),Enum.Material.Metal)
- pan.Shape=Enum.PartType.Cylinder
- local ingredient=part(world,"Ingredient",Vector3.new(1.1,.5,1.1),CFrame.new(-18,4.5,-8),Color3.fromRGB(222,157,89))
- local start=ingredient.Position
- local up=TweenService:Create(ingredient,TweenInfo.new(.45,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=start+Vector3.new(0,4,0)})
- local down=TweenService:Create(ingredient,TweenInfo.new(.45,Enum.EasingStyle.Bounce,Enum.EasingDirection.In),{Position=start})
- up:Play();up.Completed:Wait();down:Play();down.Completed:Wait()
- ingredient:Destroy();pan:Destroy()
- local dish=createFood(dishId,Vector3.new(-18,3.2,-8))
- task.delay(5,function() if dish.Parent then dish:Destroy() end end)
+local active, cooking = {}, {}
+local customerId = 0
+local KPOP = {
+ "Jungkook • BTS","Jimin • BTS","V • BTS","RM • BTS","Jin • BTS","SUGA • BTS","j-hope • BTS",
+ "Jennie • BLACKPINK","Jisoo • BLACKPINK","Rosé • BLACKPINK","Lisa • BLACKPINK",
+ "Nayeon • TWICE","Sana • TWICE","Momo • TWICE","Jihyo • TWICE",
+ "Bang Chan • Stray Kids","Felix • Stray Kids","Hyunjin • Stray Kids","Lee Know • Stray Kids",
+ "Karina • aespa","Winter • aespa","Danielle • NewJeans","Hanni • NewJeans"
+}
+local function pickGuest()
+ local roll=math.random()
+ if roll < 0.008 then return {name="K-pop Idol",multiplier=4,color=Color3.fromRGB(238,153,196),person=KPOP[math.random(1,#KPOP)]} end
+ if roll < 0.025 then return {name="Celebrity",multiplier=3.5,color=Color3.fromRGB(205,174,112)} end
+ if roll < 0.075 then return {name="VIP",multiplier=2.4,color=Color3.fromRGB(224,185,92)} end
+ if roll < 0.12 then return {name="Party",multiplier=1.5,color=Color3.fromRGB(225,150,190)} end
+ return {name="Local",multiplier=1,color=Color3.fromRGB(115,164,133)}
 end
-
-local active={}
-local nextCustomerId=0
+local function dress(humanoid, model)
+ local desc=Instance.new("HumanoidDescription")
+ desc.Shirt=144076358; desc.Pants=144076760
+ desc.BodyTypeScale=.15; desc.ProportionScale=.2
+ pcall(function() humanoid:ApplyDescription(desc) end)
+ local colors=Instance.new("BodyColors")
+ colors.HeadColor3=Color3.fromRGB(255,204,153)
+ colors.LeftArmColor3=Color3.fromRGB(255,204,153); colors.RightArmColor3=Color3.fromRGB(255,204,153)
+ colors.LeftLegColor3=Color3.fromRGB(65,68,76); colors.RightLegColor3=Color3.fromRGB(65,68,76)
+ colors.TorsoColor3=Color3.fromRGB(65,112,150); colors.Parent=model
+end
 local function addCustomer(player)
- if #customers:GetChildren()>=Config.MaxCustomers then return end
- local kind=Config.CustomerTypes[math.random(1,#Config.CustomerTypes)]
- local first=Config.FirstNames[math.random(1,#Config.FirstNames)]
- local last=Config.LastNames[math.random(1,#Config.LastNames)]
- local age=Config.AgeGroups[math.random(1,#Config.AgeGroups)]
- local model
- local ok,result=pcall(function()
+ if not world:GetAttribute("IsOpen") or #customers:GetChildren()>=Config.MaxCustomers then return end
+ for _,record in pairs(active) do if record.owner==player.UserId then return end end
+ local kind=pickGuest()
+ local ordinary=Config.FirstNames[math.random(1,#Config.FirstNames)].." "..Config.LastNames[math.random(1,#Config.LastNames)]
+ local name=kind.person or ordinary
+ local ok,model=pcall(function()
   return Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"),Enum.HumanoidRigType.R15)
  end)
- if not ok then return end
- model=result;model.Name=first.." "..last;model.Parent=customers
- model:PivotTo(CFrame.new(math.random(-12,12),3,27))
+ if not ok or not model then return end
+ model.Name=name; model.Parent=customers; model:PivotTo(CFrame.new(math.random(-12,12),3,27))
  local humanoid=model:FindFirstChildOfClass("Humanoid")
- if humanoid then humanoid.WalkSpeed=10 end
+ if humanoid then humanoid.WalkSpeed=10; dress(humanoid,model) end
  local head=model:FindFirstChild("Head")
  if head then
-  local tag=Instance.new("BillboardGui");tag.Size=UDim2.fromOffset(180,55);tag.StudsOffset=Vector3.new(0,3,0);tag.AlwaysOnTop=true;tag.Parent=head
-  local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundColor3=kind.color;text.TextColor3=Color3.fromRGB(48,42,42);text.TextScaled=true;text.Font=Enum.Font.GothamBold;text.Text=first.." "..last.."\n"..kind.name.." • "..age;text.Parent=tag
-  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,10);corner.Parent=text
+  local tag=Instance.new("BillboardGui");tag.Size=UDim2.fromOffset(190,54);tag.StudsOffset=Vector3.new(0,3,0);tag.AlwaysOnTop=true;tag.Parent=head
+  local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundColor3=kind.color
+  text.TextColor3=Color3.fromRGB(45,39,35);text.TextScaled=true;text.Font=Enum.Font.GothamBold
+  text.Text=name.."\n"..kind.name;text.Parent=tag
+  Instance.new("UICorner",text).CornerRadius=UDim.new(0,9)
  end
  local dish=Config.Menu[math.random(1,#Config.Menu)]
- nextCustomerId+=1
- local customerId=tostring(nextCustomerId)
- active[model]={id=customerId,owner=player.UserId,name=first.." "..last,age=age,kind=kind.name,dish=dish,multiplier=kind.multiplier}
- model:SetAttribute("OwnerUserId",player.UserId)
- model:SetAttribute("CustomerId",customerId)
- StateEvent:FireClient(player,"customer",{id=customerId,name=first.." "..last,age=age,kind=kind.name,dish=dish.name,culture=dish.culture,price=math.floor(dish.price*kind.multiplier)})
+ customerId+=1;local id=tostring(customerId)
+ local record={id=id,owner=player.UserId,name=name,kind=kind.name,dish=dish,multiplier=kind.multiplier,cooked=false,started=os.clock()}
+ active[model]=record
+ model:SetAttribute("OwnerUserId",player.UserId);model:SetAttribute("CustomerId",id)
+ StateEvent:FireClient(player,"customer",{id=id,name=name,kind=kind.name,dish=dish.name,culture=dish.culture,price=math.floor(dish.price*kind.multiplier),patience=120})
  task.spawn(function()
-  if humanoid and model.Parent then
-   local freeSeats={}
-   for _,item in ipairs(world:GetDescendants()) do
-    if item:IsA("Seat") and item.Name=="CustomerSeat" and not item.Occupant then table.insert(freeSeats,item) end
-   end
-   if #freeSeats>0 then
-    local seat=freeSeats[math.random(1,#freeSeats)]
-    humanoid:MoveTo(seat.Position+Vector3.new(0,0,1.5))
-    local reached=humanoid.MoveToFinished:Wait()
-    if reached and model.Parent and seat.Parent and not seat.Occupant then seat:Sit(humanoid) end
-   end
+  local free={}
+  for _,v in ipairs(world:GetDescendants()) do if v:IsA("Seat") and v.Name=="CustomerSeat" and not v.Occupant then table.insert(free,v) end end
+  if humanoid and model.Parent and #free>0 then
+   local seat=free[math.random(1,#free)]
+   humanoid:MoveTo(seat.Position+Vector3.new(0,0,1.5))
+   local reached=humanoid.MoveToFinished:Wait()
+   if reached and model.Parent and not seat.Occupant then seat:Sit(humanoid) end
+  end
+ end)
+ task.spawn(function()
+  for remaining=120,0,-1 do
+   if not model.Parent or not active[model] then return end
+   StateEvent:FireClient(player,"timer",{id=id,remaining=remaining})
+   if remaining==0 then break end
+   task.wait(1)
+  end
+  if model.Parent and active[model] then
+   active[model]=nil
+   if record.preparedDish and record.preparedDish.Parent then record.preparedDish:Destroy() end
+   model:Destroy()
+   NotifyEvent:FireClient(player,"A guest left because their order took too long.")
+   StateEvent:FireClient(player,"cleared",{})
   end
  end)
 end
@@ -225,244 +199,222 @@ end
 Players.PlayerAdded:Connect(function(player)
  local stats=Instance.new("Folder");stats.Name="leaderstats";stats.Parent=player
  local cash=Instance.new("IntValue");cash.Name="Cash";cash.Value=Config.StartingCash;cash.Parent=stats
- task.delay(3,function() if player.Parent then NotifyEvent:FireClient(player,"Welcome to Restaurant Life! Take an order, cook it and serve your guest.") end end)
+ task.delay(2,function() if player.Parent then NotifyEvent:FireClient(player,"Welcome! Open your restaurant, cook each order, then serve it.") end end)
+end)
+Players.PlayerRemoving:Connect(function(player)
+ for model,record in pairs(active) do if record.owner==player.UserId then active[model]=nil;if record.preparedDish and record.preparedDish.Parent then record.preparedDish:Destroy() end;model:Destroy() end end
+ cooking[player]=nil
 end)
 
-OrderEvent.OnServerEvent:Connect(function(player,action,customerId)
- if action~="serve" then return end
+OrderEvent.OnServerEvent:Connect(function(player,action,id)
+ if action=="toggle" then
+  local open=not world:GetAttribute("IsOpen")
+  world:SetAttribute("IsOpen",open)
+  NotifyEvent:FireClient(player,open and "Restaurant is now OPEN." or "Restaurant is now CLOSED.")
+  StateEvent:FireClient(player,"open",{value=open})
+  return
+ end
  local target,data
  for model,record in pairs(active) do
-  if record.id==tostring(customerId) and record.owner==player.UserId and model.Parent then target=model;data=record;break end
+  if record.id==tostring(id) and record.owner==player.UserId and model.Parent then target,data=model,record;break end
  end
- if not data then NotifyEvent:FireClient(player,"That guest has already left.");return end
- cookAnimation(data.dish.id)
- local cash=player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
- local earned=math.floor(data.dish.price*data.multiplier)
- if cash then cash.Value+=earned end
- NotifyEvent:FireClient(player,"Served "..data.dish.name.." to "..data.name.."  •  +$"..earned)
- active[target]=nil;target:Destroy()
+ if not data then NotifyEvent:FireClient(player,"That guest is no longer waiting.");return end
+ if action=="cook" then
+  if cooking[player] then NotifyEvent:FireClient(player,"You're already cooking.");return end
+  if data.cooked then NotifyEvent:FireClient(player,"That dish is already ready.");return end
+  cooking[player]=true
+  StateEvent:FireClient(player,"cooking",{dish=data.dish.name,duration=6})
+  task.spawn(function()
+   local pan=part(world,"ActivePan",Vector3.new(.35,4,3),CFrame.new(-19,3.3,-10),Color3.fromRGB(60,65,70),Enum.Material.Metal)
+   pan.Shape=Enum.PartType.Cylinder
+   local ingredient=part(world,"AnimatedIngredient",Vector3.new(1,.4,1),CFrame.new(-19,4.2,-10),data.dish.color)
+   for i=1,3 do
+    local up=TweenService:Create(ingredient,TweenInfo.new(.42,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=ingredient.Position+Vector3.new(0,2.5,0)})
+    up:Play();up.Completed:Wait()
+    local down=TweenService:Create(ingredient,TweenInfo.new(.42,Enum.EasingStyle.Bounce,Enum.EasingDirection.In),{Position=Vector3.new(-19,4.2,-10)})
+    down:Play();down.Completed:Wait()
+   end
+   ingredient:Destroy();pan:Destroy()
+   if target.Parent and active[target]==data then
+    data.cooked=true
+    data.preparedDish=makeDish(data.dish,Vector3.new(-19,3.1,-10))
+    StateEvent:FireClient(player,"cooked",{id=data.id})
+    NotifyEvent:FireClient(player,""..data.dish.name.." is ready! Serve your guest.")
+   end
+   cooking[player]=nil
+  end)
+ elseif action=="serve" then
+  if not data.cooked then NotifyEvent:FireClient(player,"Cook the order before serving it.");return end
+  local cash=player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
+  local earned=math.floor(data.dish.price*data.multiplier)
+  if cash then cash.Value+=earned end
+  active[target]=nil
+  if data.preparedDish and data.preparedDish.Parent then data.preparedDish:Destroy() end
+  target:Destroy()
+  StateEvent:FireClient(player,"cleared",{})
+  NotifyEvent:FireClient(player,"Served "..data.dish.name.." to "..data.name.." • +$"..earned)
+ end
 end)
-
 CustomizeEvent.OnServerEvent:Connect(function(player,category,styleName)
  if category~="exterior" then return end
- for _,style in ipairs(Config.ExteriorStyles) do
-  if style.name==styleName then
-   player:SetAttribute("ExteriorStyle",styleName)
-   for _,item in ipairs(exteriorParts) do item.Color=style.color end
-   NotifyEvent:FireClient(player,"Exterior theme changed to "..styleName..".")
-   break
-  end
- end
+ for _,style in ipairs(Config.ExteriorStyles) do if style.name==styleName then
+  player:SetAttribute("ExteriorStyle",styleName)
+  NotifyEvent:FireClient(player,"Exterior theme changed to "..styleName..".")
+ end end
 end)
 
 task.spawn(function()
  while true do
-  task.wait(Config.CustomerInterval)
-  for _,player in ipairs(Players:GetPlayers()) do addCustomer(player) end
+  task.wait(20)
+  if world:GetAttribute("IsOpen") then
+   for _,player in ipairs(Players:GetPlayers()) do addCustomer(player) end
+  end
  end
 end)
-]==])
-replace(ServerScriptService, "Script", "WorldUpgrade", [==[
--- Restaurant Life: world polish pack
--- Safe to run alongside RestaurantMain. All generated objects live in this folder.
-local Workspace = game:GetService("Workspace")
-local Lighting = game:GetService("Lighting")
-local world = Workspace:WaitForChild("RestaurantWorld", 30)
-if not world then warn("RestaurantWorld was not created; WorldUpgrade skipped."); return end
-
-local old = world:FindFirstChild("WorldUpgrade")
-if old then old:Destroy() end
-local decor = Instance.new("Folder")
-decor.Name = "WorldUpgrade"
-decor.Parent = world
-
-local function part(name, size, cf, color, material, parent, transparency)
-    local p = Instance.new("Part")
-    p.Name = name
-    p.Size = size
-    p.CFrame = cf
-    p.Anchored = true
-    p.Color = color
-    p.Material = material or Enum.Material.SmoothPlastic
-    p.TopSurface = Enum.SurfaceType.Smooth
-    p.BottomSurface = Enum.SurfaceType.Smooth
-    p.Transparency = transparency or 0
-    p.Parent = parent or decor
-    return p
-end
-
-local function model(name)
-    local m = Instance.new("Model")
-    m.Name = name
-    m.Parent = decor
-    return m
-end
-
-local function labelOn(partObject, face, text, color, textColor, size)
-    local gui = Instance.new("SurfaceGui")
-    gui.Face = face
-    gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-    gui.PixelsPerStud = 45
-    gui.Parent = partObject
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.fromScale(1, 1)
-    label.BackgroundTransparency = 1
-    label.Text = text
-    label.TextColor3 = textColor or Color3.fromRGB(255, 248, 230)
-    label.TextScaled = true
-    label.Font = Enum.Font.GothamBlack
-    label.Parent = gui
-    return gui
-end
-
--- Lighting: warm cafe atmosphere without relying on external assets.
-Lighting.ClockTime = 16.4
-Lighting.Brightness = 2.2
-Lighting.Ambient = Color3.fromRGB(125, 116, 105)
-Lighting.OutdoorAmbient = Color3.fromRGB(150, 155, 164)
-Lighting.EnvironmentDiffuseScale = 0.35
-Lighting.EnvironmentSpecularScale = 0.45
-local atmosphere = Lighting:FindFirstChild("RestaurantAtmosphere") or Instance.new("Atmosphere")
-atmosphere.Name = "RestaurantAtmosphere"
-atmosphere.Density = 0.22
-atmosphere.Offset = 0.15
-atmosphere.Color = Color3.fromRGB(221, 211, 194)
-atmosphere.Decay = Color3.fromRGB(112, 124, 145)
-atmosphere.Glare = 0.12
-atmosphere.Haze = 0.8
-atmosphere.Parent = Lighting
-
--- Ceiling and warm ceiling lights.
-part("Ceiling", Vector3.new(72, 1, 58), CFrame.new(0, 18.5, 0), Color3.fromRGB(237, 228, 211), Enum.Material.SmoothPlastic)
-for _, x in ipairs({-24, -8, 8, 24}) do
-    for _, z in ipairs({-18, 0, 18}) do
-        local lamp = part("CeilingLamp", Vector3.new(5, 0.25, 2), CFrame.new(x, 17.85, z), Color3.fromRGB(255, 230, 178), Enum.Material.Neon)
-        local light = Instance.new("PointLight")
-        light.Color = Color3.fromRGB(255, 220, 170)
-        light.Brightness = 0.8
-        light.Range = 19
-        light.Parent = lamp
-    end
-end
-
--- Front facade, entrance frame and cafe sign.
-part("FacadeHeader", Vector3.new(72, 3, 2), CFrame.new(0, 16.2, 29), Color3.fromRGB(104, 75, 62), Enum.Material.Wood)
-part("FacadeLeftPillar", Vector3.new(2, 16, 2), CFrame.new(-35, 8, 29), Color3.fromRGB(104, 75, 62), Enum.Material.Wood)
-part("FacadeRightPillar", Vector3.new(2, 16, 2), CFrame.new(35, 8, 29), Color3.fromRGB(104, 75, 62), Enum.Material.Wood)
-local sign = part("RestaurantSign", Vector3.new(25, 4, 0.6), CFrame.new(0, 14.5, 30.2), Color3.fromRGB(48, 62, 53), Enum.Material.Wood)
-labelOn(sign, Enum.NormalId.Front, "RESTAURANT LIFE  •  OPEN", Color3.fromRGB(48, 62, 53), Color3.fromRGB(255, 235, 190))
-local awning = part("FrontAwning", Vector3.new(42, 0.6, 5), CFrame.new(0, 12.5, 32), Color3.fromRGB(177, 105, 86), Enum.Material.Fabric)
-for x = -20, 20, 4 do
-    part("AwningStripe", Vector3.new(2, 0.08, 5), CFrame.new(x, 12.84, 32), Color3.fromRGB(244, 224, 194), Enum.Material.Fabric)
-end
--- Large front windows and glass entry panels.
-for _, x in ipairs({-25, -16, 16, 25}) do
-    local glass = part("FrontWindow", Vector3.new(7, 8, 0.25), CFrame.new(x, 6.5, 28.7), Color3.fromRGB(167, 205, 211), Enum.Material.Glass, decor, 0.42)
-    glass.CanCollide = false
-    part("WindowSill", Vector3.new(7.5, 0.35, 0.7), CFrame.new(x, 2.3, 29), Color3.fromRGB(105, 77, 62), Enum.Material.Wood)
-end
-for _, x in ipairs({-3.1, 3.1}) do
-    local door = part("GlassDoor", Vector3.new(3, 8, 0.25), CFrame.new(x, 6.5, 28.8), Color3.fromRGB(167, 205, 211), Enum.Material.Glass, decor, 0.48)
-    door.CanCollide = false
-    part("DoorHandle", Vector3.new(0.12, 1.4, 0.18), CFrame.new(x + (x < 0 and 1 or -1), 6.2, 28.55), Color3.fromRGB(210, 178, 112), Enum.Material.Metal)
-end
-
--- Kitchen equipment: ovens, fridge, shelves, sink and preparation details.
-part("OvenBody", Vector3.new(5, 4, 3), CFrame.new(-27, 2.5, -12), Color3.fromRGB(65, 70, 76), Enum.Material.Metal)
-part("OvenDoor", Vector3.new(4.2, 2.2, 0.15), CFrame.new(-27, 2.1, -10.42), Color3.fromRGB(37, 43, 48), Enum.Material.Metal)
-part("OvenWindow", Vector3.new(3.2, 1.25, 0.08), CFrame.new(-27, 2.15, -10.31), Color3.fromRGB(100, 147, 155), Enum.Material.Glass)
-part("Fridge", Vector3.new(4, 8, 4), CFrame.new(-31, 4.5, -22), Color3.fromRGB(191, 199, 201), Enum.Material.Metal)
-part("FridgeHandle", Vector3.new(0.18, 3, 0.18), CFrame.new(-29.1, 4.5, -19.9), Color3.fromRGB(75, 82, 86), Enum.Material.Metal)
-part("PrepShelf", Vector3.new(13, 0.5, 2), CFrame.new(-18, 5, -13), Color3.fromRGB(103, 76, 59), Enum.Material.Wood)
-for x = -23, -13, 5 do
-    part("ShelfBracket", Vector3.new(0.35, 2, 0.35), CFrame.new(x, 4, -13.7), Color3.fromRGB(74, 78, 82), Enum.Material.Metal)
-end
-part("Sink", Vector3.new(4, 0.45, 3), CFrame.new(-7, 3.2, -10), Color3.fromRGB(174, 187, 190), Enum.Material.Metal)
-part("SinkBasin", Vector3.new(2.5, 0.15, 1.7), CFrame.new(-7, 3.48, -10), Color3.fromRGB(85, 101, 108), Enum.Material.Metal)
-part("Faucet", Vector3.new(0.25, 1.5, 0.25), CFrame.new(-7, 4.1, -11.2), Color3.fromRGB(190, 198, 198), Enum.Material.Metal)
-part("MenuBoard", Vector3.new(13, 5, 0.35), CFrame.new(13, 11, -28.2), Color3.fromRGB(42, 49, 44), Enum.Material.Slate)
-labelOn(decor.MenuBoard, Enum.NormalId.Front, "TODAY'S MENU\nPIZZA  •  PASTA  •  SUSHI\nRAMEN  •  TACOS  •  BURGERS", Color3.fromRGB(42, 49, 44), Color3.fromRGB(255, 238, 205))
-for i = 1, 4 do
-    local jar = part("IngredientJar", Vector3.new(1.1, 1.4, 1.1), CFrame.new(-23 + i * 2.2, 5.95, -13), Color3.fromRGB(211, 184, 137), Enum.Material.Glass, decor, 0.18)
-    jar.CanCollide = false
-end
-
--- Dining details: table centrepieces, wall art, plants and booth seating.
-for _, pos in ipairs({Vector3.new(15, 3.55, 7), Vector3.new(15, 3.55, -7), Vector3.new(0, 3.55, 10), Vector3.new(0, 3.55, 21)}) do
-    local vase = part("TableVase", Vector3.new(0.7, 1.1, 0.7), CFrame.new(pos), Color3.fromRGB(206, 166, 128), Enum.Material.Ceramic)
-    local flower = part("Flower", Vector3.new(0.35, 0.35, 0.35), CFrame.new(pos + Vector3.new(0, 0.7, 0)), Color3.fromRGB(216, 128, 145), Enum.Material.Neon)
-    flower.Shape = Enum.PartType.Ball
-    vase.CanCollide = false
-    flower.CanCollide = false
-end
-for _, x in ipairs({-28, 28}) do
-    local frame = part("WallArtFrame", Vector3.new(0.35, 5, 7), CFrame.new(x, 9, 0), Color3.fromRGB(104, 76, 61), Enum.Material.Wood)
-    local canvas = part("WallArtCanvas", Vector3.new(0.12, 4.3, 6.3), CFrame.new(x + (x < 0 and 0.22 or -0.22), 9, 0), Color3.fromRGB(189, 157, 121), Enum.Material.Fabric)
-    canvas.CanCollide = false
-end
-local function indoorPlant(x, z)
-    local pot = part("IndoorPlanter", Vector3.new(2.2, 1.5, 2.2), CFrame.new(x, 1.25, z), Color3.fromRGB(160, 105, 79), Enum.Material.Ceramic)
-    local stem = part("PlantStem", Vector3.new(0.35, 3, 0.35), CFrame.new(x, 3.4, z), Color3.fromRGB(82, 117, 75), Enum.Material.Wood)
-    for i = 1, 5 do
-        local leaf = part("PlantLeaf", Vector3.new(0.45, 2.2, 0.8), CFrame.new(x + math.cos(i * 1.25) * 0.7, 3.8, z + math.sin(i * 1.25) * 0.7) * CFrame.Angles(0, i, math.rad(25)), Color3.fromRGB(83, 137, 83), Enum.Material.Grass)
-        leaf.CanCollide = false
-    end
-    pot.CanCollide = false
-    stem.CanCollide = false
-end
-indoorPlant(-32, 23)
-indoorPlant(32, 23)
-indoorPlant(31, -23)
-
--- Outdoor plaza, walkway, road, parking bays and street furniture.
-part("FrontPlaza", Vector3.new(88, 0.5, 31), CFrame.new(0, -0.35, 47), Color3.fromRGB(179, 174, 160), Enum.Material.Concrete)
-part("Walkway", Vector3.new(18, 0.18, 25), CFrame.new(0, -0.02, 48), Color3.fromRGB(211, 202, 184), Enum.Material.Cobblestone)
-part("Road", Vector3.new(110, 0.5, 15), CFrame.new(0, -0.35, 70), Color3.fromRGB(54, 59, 64), Enum.Material.Asphalt)
-part("RoadLine", Vector3.new(100, 0.08, 0.3), CFrame.new(0, -0.05, 70), Color3.fromRGB(236, 221, 172), Enum.Material.Neon)
-for _, x in ipairs({-32, -10, 10, 32}) do
-    part("ParkingBayLine", Vector3.new(0.22, 0.08, 12), CFrame.new(x, -0.04, 55), Color3.fromRGB(238, 232, 214), Enum.Material.Concrete)
-end
-local function streetLamp(x, z)
-    local pole = part("StreetLampPole", Vector3.new(0.45, 11, 0.45), CFrame.new(x, 5.3, z), Color3.fromRGB(55, 61, 59), Enum.Material.Metal)
-    local arm = part("StreetLampArm", Vector3.new(2.5, 0.3, 0.3), CFrame.new(x + 1, 10.5, z), Color3.fromRGB(55, 61, 59), Enum.Material.Metal)
-    local bulb = part("StreetLampBulb", Vector3.new(1.5, 0.35, 1), CFrame.new(x + 2, 10.2, z), Color3.fromRGB(255, 224, 167), Enum.Material.Neon)
-    local light = Instance.new("PointLight")
-    light.Color = Color3.fromRGB(255, 220, 168)
-    light.Brightness = 1.2
-    light.Range = 24
-    light.Parent = bulb
-end
-streetLamp(-43, 45)
-streetLamp(43, 45)
-local function tree(x, z, scale)
-    local trunk = part("TreeTrunk", Vector3.new(1.3, 7 * scale, 1.3), CFrame.new(x, 3.5 * scale, z), Color3.fromRGB(111, 81, 60), Enum.Material.Wood)
-    local crown = part("TreeCanopy", Vector3.new(6 * scale, 6 * scale, 6 * scale), CFrame.new(x, 8 * scale, z), Color3.fromRGB(91, 135, 83), Enum.Material.Grass)
-    crown.Shape = Enum.PartType.Ball
-    local crown2 = part("TreeCanopySmall", Vector3.new(4 * scale, 4 * scale, 4 * scale), CFrame.new(x + 2 * scale, 7 * scale, z + 1 * scale), Color3.fromRGB(110, 153, 94), Enum.Material.Grass)
-    crown2.Shape = Enum.PartType.Ball
-    trunk.CanCollide = false
-    crown.CanCollide = false
-    crown2.CanCollide = false
-end
-tree(-48, 37, 1)
-tree(48, 37, 1)
-tree(-48, 65, 0.85)
-tree(48, 65, 0.85)
-local function bench(x, z)
-    part("BenchSeat", Vector3.new(7, 0.45, 1.8), CFrame.new(x, 1.5, z), Color3.fromRGB(121, 82, 61), Enum.Material.Wood)
-    part("BenchBack", Vector3.new(7, 2.2, 0.4), CFrame.new(x, 2.7, z - 0.7), Color3.fromRGB(121, 82, 61), Enum.Material.Wood)
-    for _, dx in ipairs({-2.7, 2.7}) do
-        part("BenchLeg", Vector3.new(0.4, 1.4, 0.4), CFrame.new(x + dx, 0.8, z), Color3.fromRGB(62, 67, 65), Enum.Material.Metal)
-    end
-end
-bench(-24, 43)
-bench(24, 43)
-
--- Ambient sound is intentionally not inserted; no external asset IDs are assumed.
-print("Restaurant Life world polish loaded.")
+print("Restaurant Life main systems loaded.")
 
 ]==])
-replace(ServerScriptService, "Script", "Progression", [==[
+replace(ServerScriptService,"Script","WorldUpgrade",[==[
+-- Paris world, French-Italian cafe facade, animated entrance and kitchen rebuild.
+local Workspace=game:GetService("Workspace")
+local Lighting=game:GetService("Lighting")
+local TweenService=game:GetService("TweenService")
+local world=Workspace:WaitForChild("RestaurantWorld",30)
+if not world then warn("RestaurantWorld missing");return end
+local old=world:FindFirstChild("WorldUpgrade");if old then old:Destroy() end
+local decor=Instance.new("Folder");decor.Name="WorldUpgrade";decor.Parent=world
+local function part(name,size,cf,color,material,parent,transparency)
+ local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=cf;p.Anchored=true;p.Color=color
+ p.Material=material or Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth
+ p.Transparency=transparency or 0;p.Parent=parent or decor;return p
+end
+local function beam(name,a,b,width,color,parent)
+ local mid=(a+b)/2;local len=(b-a).Magnitude
+ return part(name,Vector3.new(width,width,len),CFrame.lookAt(mid,b),color,Enum.Material.Metal,parent)
+end
+Lighting.ClockTime=16.2;Lighting.Brightness=2.1;Lighting.Ambient=Color3.fromRGB(130,117,101);Lighting.OutdoorAmbient=Color3.fromRGB(162,157,146)
+local atmosphere=Lighting:FindFirstChild("ParisCafeAtmosphere") or Instance.new("Atmosphere")
+atmosphere.Name="ParisCafeAtmosphere";atmosphere.Density=.2;atmosphere.Haze=.7;atmosphere.Color=Color3.fromRGB(232,219,194);atmosphere.Decay=Color3.fromRGB(122,139,159);atmosphere.Parent=Lighting
+
+-- Elegant limestone facade and French-Italian cafe frontage.
+part("FacadeHeader",Vector3.new(72,3,2),CFrame.new(0,16.2,29),Color3.fromRGB(220,205,177),Enum.Material.Limestone)
+for _,x in ipairs({-35,35}) do
+ part("StonePillar",Vector3.new(2.4,17,2.4),CFrame.new(x,8.5,29),Color3.fromRGB(213,195,163),Enum.Material.Limestone)
+ part("PillarCap",Vector3.new(3,1,3),CFrame.new(x,16.7,29),Color3.fromRGB(238,226,204),Enum.Material.Marble)
+end
+local sign=part("CafeSign",Vector3.new(26,3.8,.7),CFrame.new(0,14.4,30.2),Color3.fromRGB(35,76,58),Enum.Material.Wood)
+local sg=Instance.new("SurfaceGui");sg.Face=Enum.NormalId.Front;sg.PixelsPerStud=50;sg.Parent=sign
+local txt=Instance.new("TextLabel");txt.Size=UDim2.fromScale(1,1);txt.BackgroundTransparency=1;txt.Text="CAFÉ DE PARIS  •  ITALIA";txt.TextColor3=Color3.fromRGB(255,235,195);txt.Font=Enum.Font.Fantasy;txt.TextScaled=true;txt.Parent=sg
+part("Awning",Vector3.new(42,.65,5),CFrame.new(0,12.4,32),Color3.fromRGB(171,59,53),Enum.Material.Fabric)
+for x=-20,20,4 do part("AwningStripe",Vector3.new(2,.08,5),CFrame.new(x,12.76,32),x%8==0 and Color3.fromRGB(245,237,214) or Color3.fromRGB(53,112,78),Enum.Material.Fabric) end
+
+-- Solid front wall sections and window framing: only the central doorway remains open.
+for _,x in ipairs({-19,19}) do part("FrontLowerWall",Vector3.new(32.9,2.4,.8),CFrame.new(x+(x<0 and -.55 or .55),1.2,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone) end
+part("FrontUpperWall",Vector3.new(72,3,.8),CFrame.new(0,12,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone)
+for _,x in ipairs({-35,-29,-21,-12,-5,5,12,21,29,35}) do
+ part("FrontWallPier",Vector3.new(.45,8.5,.9),CFrame.new(x,6.6,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone)
+end
+-- Two sliding-looking glass door leaves with prompt and open/closed state.
+local doors={}
+for i,x in ipairs({-1.55,1.55}) do
+ local d=part("CafeDoor_"..i,Vector3.new(3,8.5,.35),CFrame.new(x,5.1,29.45),Color3.fromRGB(119,158,153),Enum.Material.Glass,nil,.28)
+ d.CanCollide=true
+ local handle=part("DoorHandle_"..i,Vector3.new(.12,1.3,.15),CFrame.new(x+(i==1 and 1 or -1),5,29.15),Color3.fromRGB(211,174,103),Enum.Material.Metal)
+ local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Toggle entrance";prompt.ObjectText="Cafe doors";prompt.MaxActivationDistance=10;prompt.Parent=d
+ local entry={door=d,handle=handle,prompt=prompt,closed=d.CFrame,open=d.CFrame*CFrame.Angles(0,math.rad(i==1 and -78 or 78),0)}
+ table.insert(doors,entry)
+ prompt.Triggered:Connect(function()
+  local opened=d:GetAttribute("DoorOpen")~=true;d:SetAttribute("DoorOpen",opened)
+  local target=opened and entry.open or entry.closed
+  TweenService:Create(d,TweenInfo.new(.55,Enum.EasingStyle.Quad),{CFrame=target}):Play()
+  TweenService:Create(handle,TweenInfo.new(.55),{CFrame=target*CFrame.new(i==1 and 1 or -1,0,-.3)}):Play()
+ end)
+end
+local function setDoors(open)
+ for _,entry in ipairs(doors) do TweenService:Create(entry.door,TweenInfo.new(.65,Enum.EasingStyle.Quad),{CFrame=open and entry.open or entry.closed}):Play() end
+end
+world:GetAttributeChangedSignal("IsOpen"):Connect(function() setDoors(world:GetAttribute("IsOpen")==true) end)
+setDoors(world:GetAttribute("IsOpen")==true)
+
+for _,x in ipairs({-25,-16,16,25}) do
+ local glass=part("CafeWindow",Vector3.new(7,8,.22),CFrame.new(x,6.5,28.75),Color3.fromRGB(174,207,208),Enum.Material.Glass,nil,.42);glass.CanCollide=false
+ for _,y in ipairs({2.5,10.5}) do part("WindowFrame",Vector3.new(7.5,.25,.5),CFrame.new(x,y,28.55),Color3.fromRGB(237,222,193),Enum.Material.Wood) end
+end
+
+-- Kitchen makeover: marble, tiled backsplash, stove, range hood, oven and shelves.
+part("KitchenBacksplash",Vector3.new(30,5,.35),CFrame.new(-19,5.3,-13),Color3.fromRGB(237,229,213),Enum.Material.Marble)
+for x=-33,-5,2 do for y=4,6,2 do local tile=part("BacksplashTile",Vector3.new(1.9,1.9,.08),CFrame.new(x,y,-12.78),Color3.fromRGB(250,246,235),Enum.Material.Ceramic);tile.CanCollide=false end end
+part("PrepMarble",Vector3.new(19,.35,4.7),CFrame.new(-19,2.8,-10),Color3.fromRGB(241,235,221),Enum.Material.Marble)
+part("StoveTop",Vector3.new(7,.35,4),CFrame.new(-25,3.05,-10),Color3.fromRGB(61,67,71),Enum.Material.Metal)
+for x=-27,-23,4 do for z=-11,-9,2 do local burner=part("GasBurner",Vector3.new(1.5,.18,1.5),CFrame.new(x,3.3,z),Color3.fromRGB(36,39,42),Enum.Material.Metal);burner.Shape=Enum.PartType.Cylinder end end
+part("RangeHood",Vector3.new(9,1.3,3),CFrame.new(-25,8,-11),Color3.fromRGB(108,111,111),Enum.Material.Metal)
+part("Oven",Vector3.new(5,4,3),CFrame.new(-31,2.7,-8),Color3.fromRGB(71,75,77),Enum.Material.Metal)
+part("OvenGlass",Vector3.new(3.6,1.6,.12),CFrame.new(-31,2.3,-6.42),Color3.fromRGB(46,57,61),Enum.Material.Glass)
+part("Fridge",Vector3.new(3.5,8,3.5),CFrame.new(-8,4.5,-10),Color3.fromRGB(190,197,196),Enum.Material.Metal)
+for y=5,8,3 do part("FloatingShelf",Vector3.new(16,.35,1.5),CFrame.new(-19,y,-14),Color3.fromRGB(105,72,53),Enum.Material.Wood) end
+for i=1,5 do local jar=part("IngredientJar",Vector3.new(.9,1.2,.9),CFrame.new(-25+i*2.5,5.7,-13.7),Color3.fromRGB(222,198,160),Enum.Material.Glass,nil,.2);jar.CanCollide=false end
+for i=1,3 do local pan=part("HangingPan",Vector3.new(2,.25,2),CFrame.new(-23+i*4,7.7,-14),Color3.fromRGB(78,83,86),Enum.Material.Metal);pan.Shape=Enum.PartType.Cylinder end
+local menuBoard=part("MenuChalkboard",Vector3.new(11,4,.3),CFrame.new(17,10,-28.3),Color3.fromRGB(41,54,45),Enum.Material.Slate)
+local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.Parent=menuBoard
+local bl=Instance.new("TextLabel");bl.Size=UDim2.fromScale(1,1);bl.BackgroundTransparency=1;bl.Text="LA CARTE\nPIZZA • PASTA • CROISSANTS\nESPRESSO • TIRAMISÙ";bl.TextColor3=Color3.fromRGB(255,239,205);bl.Font=Enum.Font.Fantasy;bl.TextScaled=true;bl.Parent=board
+
+-- Paris boulevard from the restaurant to the Eiffel Tower.
+part("ParisGround",Vector3.new(360,2,430),CFrame.new(0,-1.2,190),Color3.fromRGB(184,177,160),Enum.Material.Ground)
+part("Boulevard",Vector3.new(34,.6,350),CFrame.new(0,-.1,205),Color3.fromRGB(56,60,65),Enum.Material.Asphalt)
+for z=55,360,22 do part("RoadDash",Vector3.new(.35,.08,9),CFrame.new(0,.25,z),Color3.fromRGB(239,228,198),Enum.Material.Concrete) end
+for _,x in ipairs({-19,19}) do part("Curb",Vector3.new(1,.5,350),CFrame.new(x,.1,205),Color3.fromRGB(220,214,199),Enum.Material.Concrete) end
+for side=-1,1,2 do for _,z in ipairs({100,165,230,285}) do
+ local x=side*48
+ part("ParisBuilding",Vector3.new(30,24,36),CFrame.new(x,12,z),Color3.fromRGB(218,202,177),Enum.Material.Limestone)
+ part("MansardRoof",Vector3.new(31,4,37),CFrame.new(x,26,z),Color3.fromRGB(65,67,73),Enum.Material.Slate)
+ for yy=7,19,6 do for xx=-10,10,10 do
+  local w=part("FrenchWindow",Vector3.new(.25,3,3),CFrame.new(x+xx,yy,z+18.2),Color3.fromRGB(99,137,147),Enum.Material.Glass,nil,.25);w.CanCollide=false
+  part("WindowShutter",Vector3.new(.3,3.3,.45),CFrame.new(x+xx-1.8,yy,z+18.2),Color3.fromRGB(104,119,94),Enum.Material.Wood)
+  part("WindowShutter",Vector3.new(.3,3.3,.45),CFrame.new(x+xx+1.8,yy,z+18.2),Color3.fromRGB(104,119,94),Enum.Material.Wood)
+ end end
+ part("Balcony",Vector3.new(5,.25,1.2),CFrame.new(x,5,z+19.2),Color3.fromRGB(48,53,52),Enum.Material.Metal)
+end end
+for _,z in ipairs({95,155,220,280}) do for _,x in ipairs({-25,25}) do
+ part("ParisStreetLamp",Vector3.new(.35,9,.35),CFrame.new(x,4.5,z),Color3.fromRGB(48,53,51),Enum.Material.Metal)
+ local bulb=part("LampGlow",Vector3.new(1.2,.5,1.2),CFrame.new(x,9.2,z),Color3.fromRGB(255,225,171),Enum.Material.Neon)
+ local light=Instance.new("PointLight");light.Brightness=1;light.Range=18;light.Parent=bulb
+end end
+
+-- Eiffel Tower landmark with four legs, cross braces, platforms and summit.
+local tower=Instance.new("Model");tower.Name="EiffelTower";tower.Parent=decor
+local baseY,topY,baseHalf,topHalf=0,112,23,3
+local corners={{-baseHalf,-baseHalf},{baseHalf,-baseHalf},{-baseHalf,baseHalf},{baseHalf,baseHalf}}
+local tops={{-topHalf,-topHalf},{topHalf,-topHalf},{-topHalf,topHalf},{topHalf,topHalf}}
+for i,c in ipairs(corners) do local t=tops[i];beam("TowerLeg",Vector3.new(c[1],baseY,355+c[2]),Vector3.new(t[1],topY,355+t[2]),2.6,Color3.fromRGB(93,78,62),tower) end
+for _,level in ipairs({28,56,84}) do
+ local half=baseHalf-(baseHalf-topHalf)*(level/topY)
+ for _,s in ipairs({-1,1}) do
+  beam("TowerDeckBeam",Vector3.new(-half,level,355+s*half),Vector3.new(half,level,355+s*half),1.6,Color3.fromRGB(93,78,62),tower)
+  beam("TowerDeckBeam",Vector3.new(s*half,level,355-half),Vector3.new(s*half,level,355+half),1.6,Color3.fromRGB(93,78,62),tower)
+ end
+ part("TowerPlatform",Vector3.new(half*2,2,half*2),CFrame.new(0,level,355),Color3.fromRGB(93,78,62),Enum.Material.Metal,tower)
+end
+for _,level in ipairs({14,42,70,98}) do
+ local half=baseHalf-(baseHalf-topHalf)*(level/topY);local nextHalf=baseHalf-(baseHalf-topHalf)*((level+20)/topY)
+ for _,s in ipairs({-1,1}) do
+  beam("TowerCrossBrace",Vector3.new(-half,level,355+s*half),Vector3.new(nextHalf,level+20,355+s*nextHalf),.75,Color3.fromRGB(93,78,62),tower)
+  beam("TowerCrossBrace",Vector3.new(half,level,355+s*half),Vector3.new(-nextHalf,level+20,355+s*nextHalf),.75,Color3.fromRGB(93,78,62),tower)
+ end
+end
+part("TowerSummit",Vector3.new(4,23,4),CFrame.new(0,123,355),Color3.fromRGB(93,78,62),Enum.Material.Metal,tower)
+part("TowerTip",Vector3.new(1.2,13,1.2),CFrame.new(0,141,355),Color3.fromRGB(93,78,62),Enum.Material.Metal,tower)
+local towerSign=part("EiffelSign",Vector3.new(26,5,.5),CFrame.new(0,4,315),Color3.fromRGB(48,65,56),Enum.Material.Wood)
+local sg2=Instance.new("SurfaceGui");sg2.Face=Enum.NormalId.Front;sg2.Parent=towerSign
+local tl=Instance.new("TextLabel");tl.Size=UDim2.fromScale(1,1);tl.BackgroundTransparency=1;tl.Text="PARIS  •  TOUR EIFFEL";tl.TextColor3=Color3.fromRGB(255,239,205);tl.TextScaled=true;tl.Font=Enum.Font.Fantasy;tl.Parent=sg2
+print("Paris boulevard, Eiffel Tower, cafe entrance and kitchen loaded.")
+
+]==])
+replace(ServerScriptService,"Script","CustomerPatience",[==[
+-- Patience countdown is now handled per guest by Main.server.lua.
+-- This legacy script is intentionally inactive to avoid duplicate timers.
+
+]==])
+replace(ServerScriptService,"Script","Progression",[==[
 -- Restaurant Life progression: session-based XP and restaurant levels.
 -- Cash, XP and levels currently reset when the server session ends.
 local Players = game:GetService("Players")
@@ -520,329 +472,83 @@ for _, player in ipairs(Players:GetPlayers()) do task.spawn(setup, player) end
 Players.PlayerRemoving:Connect(function(player) tracked[player] = nil end)
 
 ]==])
-replace(ServerScriptService, "Script", "CustomerPatience", [==[
--- Guests will leave politely if an order is ignored for too long.
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local world = workspace:WaitForChild("RestaurantWorld", 30)
-if not world then return end
-local customers = world:WaitForChild("Customers", 15)
-local remotes = ReplicatedStorage:WaitForChild("RestaurantRemotes", 30)
-if not customers or not remotes then return end
-local notify = remotes:WaitForChild("Notify")
-local PATIENCE_SECONDS = 150
-
-local function trackCustomer(model)
-    if not model:IsA("Model") then return end
-    task.spawn(function()
-        local ownerId
-        for _ = 1, 30 do
-            ownerId = model:GetAttribute("OwnerUserId")
-            if ownerId then break end
-            if model.Parent ~= customers then return end
-            task.wait(0.1)
-        end
-        if not ownerId then return end
-
-        local head = model:FindFirstChild("Head")
-        local label
-        if head then
-            local tag = head:FindFirstChildOfClass("BillboardGui")
-            if tag then
-                local oldLabel = tag:FindFirstChildOfClass("TextLabel")
-                if oldLabel then
-                    tag.Size = UDim2.fromOffset(190, 72)
-                    oldLabel.Size = UDim2.new(1, 0, 0, 48)
-                    label = Instance.new("TextLabel")
-                    label.Name = "PatienceTimer"
-                    label.Size = UDim2.new(1, 0, 0, 22)
-                    label.Position = UDim2.new(0, 0, 1, -22)
-                    label.BackgroundColor3 = Color3.fromRGB(57, 72, 60)
-                    label.BackgroundTransparency = 0.1
-                    label.TextColor3 = Color3.fromRGB(255, 246, 220)
-                    label.TextScaled = true
-                    label.Font = Enum.Font.GothamBold
-                    label.Parent = tag
-                end
-            end
-        end
-
-        local expiresAt = os.clock() + PATIENCE_SECONDS
-        while model.Parent == customers do
-            local remaining = math.max(0, math.ceil(expiresAt - os.clock()))
-            if label and label.Parent then
-                label.Text = "WAIT TIME  •  " .. remaining .. "s"
-            end
-            if remaining <= 0 then break end
-            task.wait(5)
-        end
-        if model.Parent == customers and os.clock() >= expiresAt then
-            local player = Players:GetPlayerByUserId(ownerId)
-            if player then notify:FireClient(player, "A guest left after waiting too long. Try serving orders sooner!") end
-            model:Destroy()
-        end
-    end)
+replace(StarterPlayerScripts,"LocalScript","RestaurantUI",[==[
+-- Restaurant Life responsive controls: manage, cook and serve orders yourself.
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local TweenService=game:GetService("TweenService")
+local player=Players.LocalPlayer
+local remotes=ReplicatedStorage:WaitForChild("RestaurantRemotes")
+local OrderEvent=remotes:WaitForChild("Order")
+local NotifyEvent=remotes:WaitForChild("Notify")
+local StateEvent=remotes:WaitForChild("State")
+local gui=Instance.new("ScreenGui");gui.Name="RestaurantLifeUI";gui.ResetOnSpawn=false;gui.DisplayOrder=20;gui.Parent=player:WaitForChild("PlayerGui")
+local root=Instance.new("Frame");root.Size=UDim2.fromScale(1,1);root.BackgroundTransparency=1;root.Parent=gui
+local scale=Instance.new("UIScale");scale.Parent=root
+local camera=workspace.CurrentCamera
+local function resize() if camera then scale.Scale=camera.ViewportSize.X<600 and .78 or (camera.ViewportSize.X<900 and .9 or 1) end end
+resize();if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize) end
+local cream=Color3.fromRGB(250,244,231);local ink=Color3.fromRGB(61,48,40);local green=Color3.fromRGB(67,105,78);local gold=Color3.fromRGB(222,181,119)
+local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
+local function makeLabel(parent,text,size,pos,font,color)
+ local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Text=text;l.TextColor3=color or ink;l.Font=Enum.Font.GothamBold;l.TextSize=font or 15;l.TextWrapped=true;l.TextXAlignment=Enum.TextXAlignment.Left;l.Size=size;l.Position=pos;l.Parent=parent;return l
 end
-
-customers.ChildAdded:Connect(trackCustomer)
-for _, model in ipairs(customers:GetChildren()) do trackCustomer(model) end
-
-]==])
-replace(StarterPlayerScripts, "LocalScript", "RestaurantUI", [==[
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-local player = Players.LocalPlayer
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
-local remotes = ReplicatedStorage:WaitForChild("RestaurantRemotes")
-local OrderEvent = remotes:WaitForChild("Order")
-local NotifyEvent = remotes:WaitForChild("Notify")
-local CustomizeEvent = remotes:WaitForChild("Customize")
-local StateEvent = remotes:WaitForChild("State")
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "RestaurantLifeUI"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 20
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local root = Instance.new("Frame")
-root.Name = "Root"
-root.Size = UDim2.fromScale(1, 1)
-root.BackgroundTransparency = 1
-root.Parent = gui
-
-local uiScale = Instance.new("UIScale")
-uiScale.Parent = root
-local camera = workspace.CurrentCamera
-local function updateScale()
-    if not camera then camera = workspace.CurrentCamera end
-    if not camera then return end
-    local width = camera.ViewportSize.X
-    uiScale.Scale = width < 500 and 0.78 or (width < 850 and 0.88 or 1)
+local function makeButton(parent,text,size,pos,color,callback)
+ local b=Instance.new("TextButton");b.Text=text;b.Size=size;b.Position=pos;b.BackgroundColor3=color or gold;b.TextColor3=ink;b.Font=Enum.Font.GothamBold;b.TextSize=14;b.AutoButtonColor=true;b.Parent=parent;round(b,10);b.MouseButton1Click:Connect(callback);return b
 end
-updateScale()
-if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale) end
+local top=Instance.new("Frame");top.Size=UDim2.fromOffset(290,105);top.Position=UDim2.fromOffset(14,14);top.BackgroundColor3=cream;top.Parent=root;round(top,16)
+makeLabel(top,"CAFÉ DE PARIS  •  RESTAURANT LIFE",UDim2.new(1,-20,0,26),UDim2.fromOffset(12,9),16)
+local cashLabel=makeLabel(top,"CASH  $750",UDim2.new(.5,-14,0,23),UDim2.fromOffset(12,43),16,green)
+local levelLabel=makeLabel(top,"LEVEL  1",UDim2.new(.5,-14,0,23),UDim2.new(.5,0,0,43),14)
+local openButton=makeButton(root,"CLOSE RESTAURANT",UDim2.fromOffset(185,42),UDim2.new(1,-199,0,14),Color3.fromRGB(211,119,99),function() OrderEvent:FireServer("toggle") end)
 
-local colors = {
-    ink = Color3.fromRGB(57, 48, 43),
-    cream = Color3.fromRGB(250, 245, 235),
-    border = Color3.fromRGB(196, 171, 145),
-    green = Color3.fromRGB(77, 104, 82),
-    muted = Color3.fromRGB(128, 113, 100),
-}
-local palette = Color3.fromRGB(244, 226, 194)
-local currentCustomer = nil
-local serving = false
-local notify
-local toastToken = 0
-
-local function round(object, radius)
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, radius or 14)
-    corner.Parent = object
-end
-local function stroke(object, color)
-    local outline = Instance.new("UIStroke")
-    outline.Color = color or colors.border
-    outline.Thickness = 1.3
-    outline.Parent = object
-end
-local function panel(parent, name, size, position)
-    local frame = Instance.new("Frame")
-    frame.Name = name
-    frame.Size = size
-    frame.Position = position
-    frame.BackgroundColor3 = colors.cream
-    frame.BorderSizePixel = 0
-    frame.Parent = parent
-    round(frame, 18)
-    stroke(frame)
-    return frame
-end
-local function label(parent, text, size, position, fontSize, bold, color)
-    local item = Instance.new("TextLabel")
-    item.BackgroundTransparency = 1
-    item.Text = text
-    item.TextColor3 = color or colors.ink
-    item.Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium
-    item.TextSize = fontSize or 15
-    item.TextWrapped = true
-    item.TextXAlignment = Enum.TextXAlignment.Left
-    item.Size = size
-    item.Position = position
-    item.Parent = parent
-    return item
-end
-local function button(parent, text, size, position, callback)
-    local item = Instance.new("TextButton")
-    item.Name = "RestaurantButton"
-    item.Text = text
-    item.TextColor3 = colors.ink
-    item.TextSize = 14
-    item.Font = Enum.Font.GothamBold
-    item.BackgroundColor3 = palette
-    item.BorderSizePixel = 0
-    item.AutoButtonColor = false
-    item.Size = size
-    item.Position = position
-    item.Parent = parent
-    round(item, 11)
-    stroke(item)
-    item.MouseEnter:Connect(function()
-        TweenService:Create(item, TweenInfo.new(0.12), {BackgroundColor3 = palette:Lerp(Color3.new(1, 1, 1), 0.2)}):Play()
-    end)
-    item.MouseLeave:Connect(function()
-        TweenService:Create(item, TweenInfo.new(0.12), {BackgroundColor3 = palette}):Play()
-    end)
-    item.MouseButton1Click:Connect(callback)
-    return item
-end
-
--- Main status card.
-local top = panel(root, "StatusPanel", UDim2.fromOffset(300, 112), UDim2.fromOffset(16, 16))
-label(top, "🍽  RESTAURANT LIFE", UDim2.new(1, -24, 0, 27), UDim2.fromOffset(13, 9), 19, true)
-local cashLabel = label(top, "CASH   $750", UDim2.new(0.55, -12, 0, 24), UDim2.fromOffset(14, 43), 16, true, colors.green)
-local levelLabel = label(top, "LEVEL  1", UDim2.new(0.45, -12, 0, 24), UDim2.new(0.55, 0, 0, 43), 15, true)
-local xpBack = Instance.new("Frame")
-xpBack.Size = UDim2.new(1, -28, 0, 10)
-xpBack.Position = UDim2.fromOffset(14, 78)
-xpBack.BackgroundColor3 = Color3.fromRGB(225, 216, 203)
-xpBack.BorderSizePixel = 0
-xpBack.Parent = top
-round(xpBack, 6)
-local xpFill = Instance.new("Frame")
-xpFill.Size = UDim2.fromScale(0, 1)
-xpFill.BackgroundColor3 = colors.green
-xpFill.BorderSizePixel = 0
-xpFill.Parent = xpBack
-round(xpFill, 6)
-local xpLabel = label(top, "0 / 100 XP", UDim2.new(1, -28, 0, 16), UDim2.fromOffset(14, 91), 11, false, colors.muted)
-
--- Current guest and serving action.
-local orderPanel = panel(root, "OrderPanel", UDim2.fromOffset(320, 220), UDim2.new(0, 16, 1, -236))
-label(orderPanel, "YOUR CURRENT GUEST", UDim2.new(1, -28, 0, 25), UDim2.fromOffset(14, 10), 15, true)
-local orderLabel = label(orderPanel, "Waiting for your first customer...", UDim2.new(1, -28, 0, 115), UDim2.fromOffset(14, 42), 14, false)
-orderLabel.TextYAlignment = Enum.TextYAlignment.Top
-local serveButton
-serveButton = button(orderPanel, "COOK & SERVE", UDim2.new(1, -28, 0, 42), UDim2.new(0, 14, 1, -55), function()
-    if serving then return end
-    if not currentCustomer then
-        if notify then notify("No active order yet — wait for a guest!") end
-        return
-    end
-    serving = true
-    serveButton.Text = "COOKING..."
-    serveButton.BackgroundColor3 = Color3.fromRGB(221, 211, 194)
-    OrderEvent:FireServer("serve", currentCustomer)
-    currentCustomer = nil
-    orderLabel.Text = "Your chef is preparing the order..."
+local currentId=nil;local cooked=false;local busy=false;local toastToken=0
+local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(330,255);panel.Position=UDim2.new(0,14,1,-270);panel.BackgroundColor3=cream;panel.Parent=root;round(panel,16)
+makeLabel(panel,"GUEST ORDER",UDim2.new(1,-24,0,26),UDim2.fromOffset(13,10),17)
+local order=makeLabel(panel,"Waiting for a guest...",UDim2.new(1,-24,0,102),UDim2.fromOffset(13,43),14)
+order.TextYAlignment=Enum.TextYAlignment.Top
+local timer=makeLabel(panel,"WAIT TIME  --",UDim2.new(1,-24,0,22),UDim2.fromOffset(13,145),13,Color3.fromRGB(160,85,58))
+local cookButton=makeButton(panel,"COOK ORDER",UDim2.new(.48,-8,0,43),UDim2.new(0,12,1,-57),gold,function()
+ if currentId then OrderEvent:FireServer("cook",currentId) end
 end)
-
--- Settings are collapsed by default, keeping the screen clear.
-local settings
-local settingsToggle = button(root, "⚙  CUSTOMIZE", UDim2.fromOffset(145, 42), UDim2.new(1, -161, 0, 16), function()
-    settings.Visible = not settings.Visible
+local serveButton=makeButton(panel,"SERVE",UDim2.new(.48,-8,0,43),UDim2.new(.52,-4,1,-57),green,function()
+ if currentId and cooked then OrderEvent:FireServer("serve",currentId) end
 end)
-settings = panel(root, "SettingsPanel", UDim2.fromOffset(282, 286), UDim2.new(1, -298, 0, 66))
-settings.Visible = false
-label(settings, "RESTAURANT CUSTOMIZATION", UDim2.new(1, -20, 0, 25), UDim2.fromOffset(12, 10), 14, true)
-label(settings, "Exterior theme", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 43), 13, false, colors.muted)
-for i, style in ipairs(Config.ExteriorStyles) do
-    local x = 12 + ((i - 1) % 2) * 132
-    local y = 68 + math.floor((i - 1) / 2) * 42
-    local b = button(settings, style.name, UDim2.fromOffset(122, 34), UDim2.fromOffset(x, y), function()
-        CustomizeEvent:FireServer("exterior", style.name)
-    end)
-    b.BackgroundColor3 = style.color
+serveButton.TextColor3=Color3.new(1,1,1)
+local toast=Instance.new("TextLabel");toast.Size=UDim2.fromOffset(390,44);toast.Position=UDim2.new(.5,-195,0,16);toast.BackgroundColor3=green;toast.TextColor3=Color3.new(1,1,1);toast.Font=Enum.Font.GothamBold;toast.TextSize=14;toast.TextWrapped=true;toast.Visible=false;toast.Parent=root;round(toast,12)
+local function notify(msg)
+ toastToken+=1;local token=toastToken;toast.Text=tostring(msg);toast.Visible=true;toast.BackgroundTransparency=0
+ task.delay(3,function() if toast.Parent and token==toastToken then toast.Visible=false end end)
 end
-label(settings, "Button wardrobe", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 157), 13, false, colors.muted)
-for i, style in ipairs(Config.ButtonStyles) do
-    local x = 12 + ((i - 1) % 3) * 86
-    local y = 183 + math.floor((i - 1) / 3) * 40
-    local b = button(settings, style.name, UDim2.fromOffset(78, 32), UDim2.fromOffset(x, y), function()
-        palette = style.color
-        for _, item in ipairs(root:GetDescendants()) do
-            if item:IsA("TextButton") then item.BackgroundColor3 = palette end
-        end
-        b.BackgroundColor3 = style.color
-    end)
-    b.BackgroundColor3 = style.color
-end
-
-local toast = Instance.new("TextLabel")
-toast.Size = UDim2.new(0, 390, 0, 46)
-toast.Position = UDim2.new(0.5, -195, 0, 18)
-toast.BackgroundColor3 = colors.green
-toast.TextColor3 = Color3.new(1, 1, 1)
-toast.TextSize = 14
-toast.Font = Enum.Font.GothamMedium
-toast.TextWrapped = true
-toast.Visible = false
-toast.Parent = root
-round(toast, 13)
-
-notify = function(message)
-    toastToken += 1
-    local thisToken = toastToken
-    toast.Text = tostring(message)
-    toast.Visible = true
-    toast.BackgroundTransparency = 0
-    task.delay(3.5, function()
-        if toast.Parent and toastToken == thisToken then
-            TweenService:Create(toast, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
-            task.delay(0.22, function()
-                if toast.Parent and toastToken == thisToken then toast.Visible = false; toast.BackgroundTransparency = 0 end
-            end)
-        end
-    end)
-end
-
-NotifyEvent.OnClientEvent:Connect(function(message)
-    notify(message)
-    if string.find(tostring(message), "Served ") or string.find(tostring(message), "level ") then
-        serving = false
-        serveButton.Text = "COOK & SERVE"
-        serveButton.BackgroundColor3 = palette
-    end
+NotifyEvent.OnClientEvent:Connect(notify)
+StateEvent.OnClientEvent:Connect(function(kind,data)
+ data=data or {}
+ if kind=="customer" then
+  currentId=data.id;cooked=false;busy=false
+  order.Text=tostring(data.name).."  •  "..tostring(data.kind).."\nWants: "..tostring(data.dish).." ("..tostring(data.culture)..")\nOrder value: $"..tostring(data.price)
+  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";serveButton.Text="WAITING"
+ elseif kind=="timer" and data.id==currentId then
+  timer.Text="WAIT TIME  "..tostring(data.remaining).."s"
+ elseif kind=="cooking" then
+  busy=true;cookButton.Text="COOKING..."
+ elseif kind=="cooked" and data.id==currentId then
+  cooked=true;busy=false;cookButton.Text="READY";serveButton.Text="SERVE"
+ elseif kind=="cleared" then
+  currentId=nil;cooked=false;busy=false;order.Text="Waiting for a guest...";timer.Text="WAIT TIME  --"
+  cookButton.Text="WAITING";serveButton.Text="WAITING"
+ elseif kind=="open" then
+  openButton.Text=data.value and "CLOSE RESTAURANT" or "OPEN RESTAURANT"
+  openButton.BackgroundColor3=data.value and Color3.fromRGB(211,119,99) or green
+ end
 end)
-
-StateEvent.OnClientEvent:Connect(function(kind, data)
-    if kind == "customer" and type(data) == "table" then
-        currentCustomer = data.id
-        serving = false
-        serveButton.Text = "COOK & SERVE"
-        serveButton.BackgroundColor3 = palette
-        orderLabel.Text = tostring(data.name) .. "  •  " .. tostring(data.kind)
-            .. "\n" .. tostring(data.age)
-            .. "\nWants: " .. tostring(data.dish) .. " (" .. tostring(data.culture) .. ")"
-            .. "\nOrder value: $" .. tostring(data.price)
-    end
-end)
-
 task.spawn(function()
-    local stats = player:WaitForChild("leaderstats", 30)
-    if not stats then return end
-    local cash = stats:WaitForChild("Cash", 20)
-    local level = stats:WaitForChild("Level", 20)
-    local xp = stats:WaitForChild("XP", 20)
-    if not cash then return end
-    local function refresh()
-        cashLabel.Text = "CASH   $" .. tostring(cash.Value)
-        if level and xp then
-            levelLabel.Text = "LEVEL  " .. tostring(level.Value)
-            local needed = 100 + (level.Value - 1) * 75
-            xpLabel.Text = tostring(xp.Value) .. " / " .. tostring(needed) .. " XP"
-            xpFill.Size = UDim2.new(math.clamp(xp.Value / needed, 0, 1), 0, 1, 0)
-        end
-    end
-    refresh()
-    cash.Changed:Connect(refresh)
-    if level then level.Changed:Connect(refresh) end
-    if xp then xp.Changed:Connect(refresh) end
+ local stats=player:WaitForChild("leaderstats",30);if not stats then return end
+ local cash=stats:WaitForChild("Cash",20)
+ local level=stats:WaitForChild("Level",10)
+ if cash then cashLabel.Text="CASH  $"..cash.Value;cash.Changed:Connect(function() cashLabel.Text="CASH  $"..cash.Value end) end
+ if level then levelLabel.Text="LEVEL  "..level.Value;level.Changed:Connect(function() levelLabel.Text="LEVEL  "..level.Value end) end
 end)
+cookButton.Text="WAITING";serveButton.Text="WAITING"
 
 ]==])
-
-print("Restaurant Life upgraded and installed! Press Play to test.")
+print("Restaurant Life feature patch installed. Press Play to test.")
