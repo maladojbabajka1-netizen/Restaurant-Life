@@ -1,33 +1,56 @@
 # Restaurant Life 🍽️
 
-A cozy Roblox restaurant simulator prototype built with Luau and Rojo.
+A cozy Roblox restaurant simulator prototype built with Luau.
 
-## Features in this foundation
-- Generated restaurant interior, kitchen, dining tables, counter and exterior planters.
-- Starting cash, Cash leaderboard stat and rewards for serving guests.
-- International menu: Italian, Japanese, Korean, American, Mexican, Indian and French dishes.
+## Current features
+
+### Restaurant and environment
+- Expanded restaurant interior with a ceiling, warm ceiling lights, kitchen equipment, ingredient shelf, menu board, wall art, table centrepieces and indoor plants.
+- Exterior facade with glass doors and windows, a cafe sign and striped awning.
+- Outdoor plaza, walkway, road, parking-bay markings, street lamps, trees and benches.
+- Warm lighting and atmosphere settings, with all geometry generated from Roblox parts (no external asset IDs required).
+
+### Restaurant gameplay
+- Starting cash and a Cash leaderboard stat.
+- International menu with Italian, Japanese, Korean, American, Mexican, Indian and French dishes.
 - Randomized customer names, age groups and categories: Local, Party, VIP, Celebrity, Superhero and K-pop Idol.
-- Customers walk toward available dining seats and sit down when a seat is free.
-- Orders use unique IDs and are assigned to the player who received that guest.
-- Generated 3D food models for pizza, sushi, ramen, burgers, tacos, croissants and more.
-- Cooking animation: ingredients flip above a pan before the finished dish appears.
-- Shirt-inspired UI buttons with collar details, soft corners and hover animations.
-- Exterior themes and button color wardrobe in the settings panel.
+- Customers are assigned to the player who received them and walk toward available dining seats.
+- Guests now have a patience timer and leave if they wait too long.
+- Serving guests rewards cash; earning cash also grants XP, restaurant levels and level-up cash bonuses.
+- Generated 3D food models and a short cooking animation.
 
-## Setup
-1. Open the repository locally with Roblox Studio and Rojo installed.
-2. Run `rojo serve` in the project folder.
-3. Connect the Rojo Studio plugin and sync the project.
-4. Press Play to test.
+### Interface and customization
+- Redesigned restaurant HUD with cash, level and XP progress.
+- Responsive UI scaling for narrower screens.
+- Cleaner guest-order panel, serving state, toast notifications and a collapsible customization panel.
+- Exterior themes and button color wardrobe.
 
-You can also manually place the shared module in ReplicatedStorage/Shared, the server script in ServerScriptService, and the LocalScript in StarterPlayer/StarterPlayerScripts.
+## Install directly in Roblox Studio (no Rojo)
 
-## Honest scope note
-This is a playable starter foundation, not a finished published experience. It does not yet include persistent saving, a full furniture placement editor, private restaurant ownership, advanced pathfinding, or custom mesh food assets. This prototype still uses one shared restaurant world, so exterior theme changes are visible to everyone. Special guest categories use original generic characters, not copies of real celebrities, superheroes or music idols.
+1. Open [StudioInstaller.lua](StudioInstaller.lua) on GitHub.
+2. Open the **Raw** version and save the file to your computer.
+3. Open Roblox Studio and create a Baseplate.
+4. Open **View → Command Bar**.
+5. Open the downloaded Lua file in a text editor, copy all of it, paste it into the Command Bar and press Enter.
+6. Press **Play** to test.
 
-## Next milestones
-1. Group parties, better customer pathfinding and table-service interactions.
-2. Interactive ingredient selection and cooking stations.
-3. Furniture placement, upgrades and full exterior editor.
-4. Save data for cash, unlocks, themes and restaurant layout.
-5. More detailed food models, serving trays, sounds and character outfits.
+Re-running the installer replaces the generated scripts. It does not intentionally delete unrelated objects in your place.
+
+## Important prototype limitations
+
+- This has not yet been runtime-tested in Roblox Studio, so expect possible bugs and test it before publishing.
+- Cash, XP and levels are session-based; there is no DataStore saving yet.
+- The restaurant is shared by all players rather than privately owned per player.
+- Exterior theme changes still affect the shared planters for everyone.
+- Cooking is still a simple serve action with an animation, not a full ingredient/timing minigame.
+- Food and environment assets are built from Parts; they are not custom meshes.
+- Customer pathfinding and seat interactions are basic and may need adjustment in a live server.
+- Customer special categories are original generic NPC labels, not copies of real celebrities, superheroes or music idols.
+
+## Next major upgrades
+
+1. Proper cooking stations with ingredient selection and timing gameplay.
+2. Private restaurant plots and per-player customization.
+3. Furniture placement, restaurant expansion and unlockable equipment.
+4. DataStore saving for cash, XP, levels and purchased upgrades.
+5. Better NPC pathfinding, group parties, customer animations and sound effects.
