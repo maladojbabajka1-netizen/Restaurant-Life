@@ -1,56 +1,41 @@
 # Restaurant Life 🍽️
 
-A cozy Roblox restaurant simulator prototype built with Luau.
+A Roblox restaurant simulator prototype set on a Paris boulevard.
 
-## Current features
+## Latest update
 
-### Restaurant and environment
-- Expanded restaurant interior with a ceiling, warm ceiling lights, kitchen equipment, ingredient shelf, menu board, wall art, table centrepieces and indoor plants.
-- Exterior facade with glass doors and windows, a cafe sign and striped awning.
-- Outdoor plaza, walkway, road, parking-bay markings, street lamps, trees and benches.
-- Warm lighting and atmosphere settings, with all geometry generated from Roblox parts (no external asset IDs required).
+- Paris street map with a boulevard leading from the restaurant towards a large Eiffel Tower landmark.
+- French-Italian cafe facade, stone walls, window openings, double glass entrance doors and a redesigned kitchen.
+- Restaurant owner can open or close the restaurant; new guests only arrive while it is open.
+- Players manually cook each guest's order at the kitchen before they can serve it.
+- Cooking uses a short animated stove/pan sequence and creates a prepared dish.
+- Guests have a live 120-second patience countdown and leave when it expires.
+- NPCs receive basic clothing and randomized outfits/colours.
+- K-pop idol guests use real member names from groups including BTS, BLACKPINK, TWICE, Stray Kids, aespa and NewJeans. They are rare special visitors (0.8% roll); their Roblox characters are generic stylized avatars, not exact real-person face replicas.
+- Celebrity and VIP categories are also rare, with VIPs and celebrities appearing less often than ordinary locals.
+- Responsive HUD shows the current order, wait time, cook action, serve action and open/close control.
 
-### Restaurant gameplay
-- Starting cash and a Cash leaderboard stat.
-- International menu with Italian, Japanese, Korean, American, Mexican, Indian and French dishes.
-- Randomized customer names, age groups and categories: Local, Party, VIP, Celebrity, Superhero and K-pop Idol.
-- Customers are assigned to the player who received them and walk toward available dining seats.
-- Guests now have a patience timer and leave if they wait too long.
-- Serving guests rewards cash; earning cash also grants XP, restaurant levels and level-up cash bonuses.
-- Generated 3D food models and a short cooking animation.
+## Install or update directly in Roblox Studio (no Rojo)
 
-### Interface and customization
-- Redesigned restaurant HUD with cash, level and XP progress.
-- Responsive UI scaling for narrower screens.
-- Cleaner guest-order panel, serving state, toast notifications and a collapsible customization panel.
-- Exterior themes and button color wardrobe.
+For a new place, use [StudioInstaller.lua](StudioInstaller.lua).
 
-## Install directly in Roblox Studio (no Rojo)
+For an existing place that already has the earlier Restaurant Life installer, use [StudioFeaturePatch.lua](StudioFeaturePatch.lua):
 
-1. Open [StudioInstaller.lua](StudioInstaller.lua) on GitHub.
-2. Open the **Raw** version and save the file to your computer.
-3. Open Roblox Studio and create a Baseplate.
+1. Open the file on GitHub and select **Raw**.
+2. Save it as a Lua file on your PC.
+3. Open Roblox Studio and your Restaurant Life place in **Edit** mode.
 4. Open **View → Command Bar**.
 5. Open the downloaded Lua file in a text editor, copy all of it, paste it into the Command Bar and press Enter.
-6. Press **Play** to test.
+6. Press **Play** to test the update.
 
-Re-running the installer replaces the generated scripts. It does not intentionally delete unrelated objects in your place.
+The patch replaces only the Restaurant Life scripts and shared game config. It does not require Rojo.
 
-## Important prototype limitations
+## Prototype limitations
 
-- This has not yet been runtime-tested in Roblox Studio, so expect possible bugs and test it before publishing.
-- Cash, XP and levels are session-based; there is no DataStore saving yet.
+- The updated scripts have not been runtime-tested in Roblox Studio. Test in Play mode and inspect the Output window before publishing.
+- K-pop guests have real member names, but their Roblox faces/avatars are generic stylized NPCs; exact real-person likenesses are not included.
+- Cash, XP and levels are session-based; DataStore saving is not implemented yet.
 - The restaurant is shared by all players rather than privately owned per player.
-- Exterior theme changes still affect the shared planters for everyone.
-- Cooking is still a simple serve action with an animation, not a full ingredient/timing minigame.
-- Food and environment assets are built from Parts; they are not custom meshes.
-- Customer pathfinding and seat interactions are basic and may need adjustment in a live server.
-- Customer special categories are original generic NPC labels, not copies of real celebrities, superheroes or music idols.
-
-## Next major upgrades
-
-1. Proper cooking stations with ingredient selection and timing gameplay.
-2. Private restaurant plots and per-player customization.
-3. Furniture placement, restaurant expansion and unlockable equipment.
-4. DataStore saving for cash, XP, levels and purchased upgrades.
-5. Better NPC pathfinding, group parties, customer animations and sound effects.
+- The cooking process is a timed animation, not a detailed ingredient-selection minigame.
+- The Paris map and Eiffel Tower are generated from Roblox Parts rather than custom meshes.
+- Customer pathfinding and table seating are basic and may need adjustment in a live server.
