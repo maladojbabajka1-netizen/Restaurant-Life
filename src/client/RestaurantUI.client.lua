@@ -27,6 +27,7 @@ local cashLabel=makeLabel(top,"CASH  $750",UDim2.new(.5,-14,0,23),UDim2.fromOffs
 local levelLabel=makeLabel(top,"LEVEL  1",UDim2.new(.5,-14,0,23),UDim2.new(.5,0,0,43),14)
 local openButton=makeButton(root,"CLOSE RESTAURANT",UDim2.fromOffset(185,42),UDim2.new(1,-199,0,14),Color3.fromRGB(211,119,99),function() OrderEvent:FireServer("toggle") end)
 
+local currentId=nil;local cooked=false;local busy=false;local toastToken=0
 local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(330,255);panel.Position=UDim2.new(0,14,1,-270);panel.BackgroundColor3=cream;panel.Parent=root;round(panel,16)
 makeLabel(panel,"GUEST ORDER",UDim2.new(1,-24,0,26),UDim2.fromOffset(13,10),17)
 local order=makeLabel(panel,"Waiting for a guest...",UDim2.new(1,-24,0,102),UDim2.fromOffset(13,43),14)
@@ -40,7 +41,6 @@ local serveButton=makeButton(panel,"SERVE",UDim2.new(.48,-8,0,43),UDim2.new(.52,
 end)
 serveButton.TextColor3=Color3.new(1,1,1)
 local toast=Instance.new("TextLabel");toast.Size=UDim2.fromOffset(390,44);toast.Position=UDim2.new(.5,-195,0,16);toast.BackgroundColor3=green;toast.TextColor3=Color3.new(1,1,1);toast.Font=Enum.Font.GothamBold;toast.TextSize=14;toast.TextWrapped=true;toast.Visible=false;toast.Parent=root;round(toast,12)
-local currentId=nil;local cooked=false;local busy=false;local toastToken=0
 local function notify(msg)
  toastToken+=1;local token=toastToken;toast.Text=tostring(msg);toast.Visible=true;toast.BackgroundTransparency=0
  task.delay(3,function() if toast.Parent and token==toastToken then toast.Visible=false end end)
@@ -51,16 +51,16 @@ StateEvent.OnClientEvent:Connect(function(kind,data)
  if kind=="customer" then
   currentId=data.id;cooked=false;busy=false
   order.Text=tostring(data.name).."  •  "..tostring(data.kind).."\nWants: "..tostring(data.dish).." ("..tostring(data.culture)..")\nOrder value: $"..tostring(data.price)
-  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";cookButton.Active=true;serveButton.Active=false
+  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";cookButton.Text="COOK ORDER";serveButton.Text="WAITING"
  elseif kind=="timer" and data.id==currentId then
   timer.Text="WAIT TIME  "..tostring(data.remaining).."s"
  elseif kind=="cooking" then
-  busy=true;cookButton.Text="COOKING...";cookButton.Active=false
+  busy=true;cookButton.Text="COOKING..."
  elseif kind=="cooked" and data.id==currentId then
-  cooked=true;busy=false;cookButton.Text="COOK AGAIN";cookButton.Active=false;serveButton.Active=true
+  cooked=true;busy=false;cookButton.Text="READY";serveButton.Text="SERVE"
  elseif kind=="cleared" then
   currentId=nil;cooked=false;busy=false;order.Text="Waiting for a guest...";timer.Text="WAIT TIME  --"
-  cookButton.Text="COOK ORDER";cookButton.Active=false;serveButton.Active=false
+  cookButton.Text="COOK ORDER";cookButton.Text="WAITING";serveButton.Text="WAITING"
  elseif kind=="open" then
   openButton.Text=data.value and "CLOSE RESTAURANT" or "OPEN RESTAURANT"
   openButton.BackgroundColor3=data.value and Color3.fromRGB(211,119,99) or green
