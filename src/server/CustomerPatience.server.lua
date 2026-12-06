@@ -48,9 +48,7 @@ local function trackCustomer(model)
         while model.Parent == customers do
             local remaining = math.max(0, math.ceil(expiresAt - os.clock()))
             if label and label.Parent then
-                local original = model.Name
-                local kind = model:GetAttribute("CustomerKind") or "Guest"
-                label.Text = original .. "\n" .. kind .. " • " .. remaining .. "s"
+                label.Text = "WAIT TIME  •  " .. remaining .. "s"
             end
             if remaining <= 0 then break end
             task.wait(5)
