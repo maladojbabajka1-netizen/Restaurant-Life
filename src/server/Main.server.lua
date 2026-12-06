@@ -44,7 +44,9 @@ local function makeTable(x,z)
  part(m,"TableTop",Vector3.new(6,.5,5),CFrame.new(x,3,z),Color3.fromRGB(153,111,83),Enum.Material.Wood)
  part(m,"TableLeg",Vector3.new(.6,2.5,.6),CFrame.new(x,1.5,z),Color3.fromRGB(92,75,65),Enum.Material.Wood)
  for _,dx in ipairs({-4,4}) do
-  part(m,"ChairSeat",Vector3.new(2,.5,2),CFrame.new(x+dx,1.8,z),Color3.fromRGB(190,151,129),Enum.Material.Fabric)
+  local seat=Instance.new("Seat")
+  seat.Name="CustomerSeat";seat.Size=Vector3.new(2,.5,2);seat.CFrame=CFrame.new(x+dx,1.8,z)
+  seat.Anchored=true;seat.Color=Color3.fromRGB(190,151,129);seat.Material=Enum.Material.Fabric;seat.Parent=m
   part(m,"ChairBack",Vector3.new(2,2,.4),CFrame.new(x+dx,2.8,z-1),Color3.fromRGB(190,151,129),Enum.Material.Fabric)
  end
 end
@@ -109,7 +111,6 @@ end
 
 local active={}
 local nextCustomerId=0
-local tableSpots={Vector3.new(15,3,7),Vector3.new(15,3,-7),Vector3.new(0,3,10),Vector3.new(0,3,21)}
 local function addCustomer(player)
  if #customers:GetChildren()>=Config.MaxCustomers then return end
  local kind=Config.CustomerTypes[math.random(1,#Config.CustomerTypes)]
@@ -140,12 +141,15 @@ local function addCustomer(player)
  StateEvent:FireClient(player,"customer",{id=customerId,name=first.." "..last,age=age,kind=kind.name,dish=dish.name,culture=dish.culture,price=math.floor(dish.price*kind.multiplier)})
  task.spawn(function()
   if humanoid and model.Parent then
-   local destination=tableSpots[math.random(1,#tableSpots)]
-   humanoid:MoveTo(destination)
-   humanoid.MoveToFinished:Wait()
-   if model.Parent then
-    local root=model:FindFirstChild("HumanoidRootPart")
-    if root then root.Anchored=true end
+   local freeSeats={}
+   for _,item in ipairs(world:GetDescendants()) do
+    if item:IsA("Seat") and item.Name=="CustomerSeat" and not item.Occupant then table.insert(freeSeats,item) end
+   end
+   if #freeSeats>0 then
+    local seat=freeSeats[math.random(1,#freeSeats)]
+    humanoid:MoveTo(seat.Position+Vector3.new(0,0,1.5))
+    local reached=humanoid.MoveToFinished:Wait()
+    if reached and model.Parent and seat.Parent and not seat.Occupant then seat:Sit(humanoid) end
    end
   end
  end)
