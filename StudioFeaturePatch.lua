@@ -137,10 +137,10 @@ local function dress(humanoid, model)
  desc.BodyTypeScale=.15; desc.ProportionScale=.2
  pcall(function() humanoid:ApplyDescription(desc) end)
  local colors=Instance.new("BodyColors")
- colors.HeadColor=BrickColor.new("Light orange")
- colors.LeftArmColor=BrickColor.new("Light orange"); colors.RightArmColor=BrickColor.new("Light orange")
- colors.LeftLegColor=BrickColor.new("Dark stone grey"); colors.RightLegColor=BrickColor.new("Dark stone grey")
- colors.TorsoColor=BrickColor.new("Bright blue"); colors.Parent=model
+ colors.HeadColor3=Color3.fromRGB(255,204,153)
+ colors.LeftArmColor3=Color3.fromRGB(255,204,153); colors.RightArmColor3=Color3.fromRGB(255,204,153)
+ colors.LeftLegColor3=Color3.fromRGB(65,68,76); colors.RightLegColor3=Color3.fromRGB(65,68,76)
+ colors.TorsoColor3=Color3.fromRGB(65,112,150); colors.Parent=model
 end
 local function addCustomer(player)
  if not world:GetAttribute("IsOpen") or #customers:GetChildren()>=Config.MaxCustomers then return end
@@ -304,7 +304,7 @@ for _,x in ipairs({-35,35}) do
 end
 local sign=part("CafeSign",Vector3.new(26,3.8,.7),CFrame.new(0,14.4,30.2),Color3.fromRGB(35,76,58),Enum.Material.Wood)
 local sg=Instance.new("SurfaceGui");sg.Face=Enum.NormalId.Front;sg.PixelsPerStud=50;sg.Parent=sign
-local txt=Instance.new("TextLabel");txt.Size=UDim2.fromScale(1,1);txt.BackgroundTransparency=1;txt.Text="CAFÉ DE PARIS  •  ITALIA";txt.TextColor3=Color3.fromRGB(255,235,195);txt.Font=Enum.Font.Garamond;txt.TextScaled=true;txt.Parent=sg
+local txt=Instance.new("TextLabel");txt.Size=UDim2.fromScale(1,1);txt.BackgroundTransparency=1;txt.Text="CAFÉ DE PARIS  •  ITALIA";txt.TextColor3=Color3.fromRGB(255,235,195);txt.Font=Enum.Font.Fantasy;txt.TextScaled=true;txt.Parent=sg
 part("Awning",Vector3.new(42,.65,5),CFrame.new(0,12.4,32),Color3.fromRGB(171,59,53),Enum.Material.Fabric)
 for x=-20,20,4 do part("AwningStripe",Vector3.new(2,.08,5),CFrame.new(x,12.76,32),x%8==0 and Color3.fromRGB(245,237,214) or Color3.fromRGB(53,112,78),Enum.Material.Fabric) end
 
@@ -356,7 +356,7 @@ for i=1,5 do local jar=part("IngredientJar",Vector3.new(.9,1.2,.9),CFrame.new(-2
 for i=1,3 do local pan=part("HangingPan",Vector3.new(2,.25,2),CFrame.new(-23+i*4,7.7,-14),Color3.fromRGB(78,83,86),Enum.Material.Metal);pan.Shape=Enum.PartType.Cylinder end
 local menuBoard=part("MenuChalkboard",Vector3.new(11,4,.3),CFrame.new(17,10,-28.3),Color3.fromRGB(41,54,45),Enum.Material.Slate)
 local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.Parent=menuBoard
-local bl=Instance.new("TextLabel");bl.Size=UDim2.fromScale(1,1);bl.BackgroundTransparency=1;bl.Text="LA CARTE\nPIZZA • PASTA • CROISSANTS\nESPRESSO • TIRAMISÙ";bl.TextColor3=Color3.fromRGB(255,239,205);bl.Font=Enum.Font.Garamond;bl.TextScaled=true;bl.Parent=board
+local bl=Instance.new("TextLabel");bl.Size=UDim2.fromScale(1,1);bl.BackgroundTransparency=1;bl.Text="LA CARTE\nPIZZA • PASTA • CROISSANTS\nESPRESSO • TIRAMISÙ";bl.TextColor3=Color3.fromRGB(255,239,205);bl.Font=Enum.Font.Fantasy;bl.TextScaled=true;bl.Parent=board
 
 -- Paris boulevard from the restaurant to the Eiffel Tower.
 part("ParisGround",Vector3.new(360,2,430),CFrame.new(0,-1.2,190),Color3.fromRGB(184,177,160),Enum.Material.Ground)
@@ -405,7 +405,7 @@ part("TowerSummit",Vector3.new(4,23,4),CFrame.new(0,123,355),Color3.fromRGB(93,7
 part("TowerTip",Vector3.new(1.2,13,1.2),CFrame.new(0,141,355),Color3.fromRGB(93,78,62),Enum.Material.Metal,tower)
 local towerSign=part("EiffelSign",Vector3.new(26,5,.5),CFrame.new(0,4,315),Color3.fromRGB(48,65,56),Enum.Material.Wood)
 local sg2=Instance.new("SurfaceGui");sg2.Face=Enum.NormalId.Front;sg2.Parent=towerSign
-local tl=Instance.new("TextLabel");tl.Size=UDim2.fromScale(1,1);tl.BackgroundTransparency=1;tl.Text="PARIS  •  TOUR EIFFEL";tl.TextColor3=Color3.fromRGB(255,239,205);tl.TextScaled=true;tl.Font=Enum.Font.Garamond;tl.Parent=sg2
+local tl=Instance.new("TextLabel");tl.Size=UDim2.fromScale(1,1);tl.BackgroundTransparency=1;tl.Text="PARIS  •  TOUR EIFFEL";tl.TextColor3=Color3.fromRGB(255,239,205);tl.TextScaled=true;tl.Font=Enum.Font.Fantasy;tl.Parent=sg2
 print("Paris boulevard, Eiffel Tower, cafe entrance and kitchen loaded.")
 
 ]==])
@@ -526,7 +526,7 @@ StateEvent.OnClientEvent:Connect(function(kind,data)
  if kind=="customer" then
   currentId=data.id;cooked=false;busy=false
   order.Text=tostring(data.name).."  •  "..tostring(data.kind).."\nWants: "..tostring(data.dish).." ("..tostring(data.culture)..")\nOrder value: $"..tostring(data.price)
-  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";cookButton.Text="COOK ORDER";serveButton.Text="WAITING"
+  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";serveButton.Text="WAITING"
  elseif kind=="timer" and data.id==currentId then
   timer.Text="WAIT TIME  "..tostring(data.remaining).."s"
  elseif kind=="cooking" then
@@ -535,7 +535,7 @@ StateEvent.OnClientEvent:Connect(function(kind,data)
   cooked=true;busy=false;cookButton.Text="READY";serveButton.Text="SERVE"
  elseif kind=="cleared" then
   currentId=nil;cooked=false;busy=false;order.Text="Waiting for a guest...";timer.Text="WAIT TIME  --"
-  cookButton.Text="COOK ORDER";cookButton.Text="WAITING";serveButton.Text="WAITING"
+  cookButton.Text="WAITING";serveButton.Text="WAITING"
  elseif kind=="open" then
   openButton.Text=data.value and "CLOSE RESTAURANT" or "OPEN RESTAURANT"
   openButton.BackgroundColor3=data.value and Color3.fromRGB(211,119,99) or green
