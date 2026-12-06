@@ -32,7 +32,7 @@ part("Awning",Vector3.new(42,.65,5),CFrame.new(0,12.4,32),Color3.fromRGB(171,59,
 for x=-20,20,4 do part("AwningStripe",Vector3.new(2,.08,5),CFrame.new(x,12.76,32),x%8==0 and Color3.fromRGB(245,237,214) or Color3.fromRGB(53,112,78),Enum.Material.Fabric) end
 
 -- Solid front wall sections and window framing: only the central doorway remains open.
-for _,x in ipairs({-19,19}) do part("FrontLowerWall",Vector3.new(34,2.4,.8),CFrame.new(x,1.2,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone) end
+for _,x in ipairs({-19,19}) do part("FrontLowerWall",Vector3.new(32.9,2.4,.8),CFrame.new(x+(x<0 and -.55 or .55),1.2,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone) end
 part("FrontUpperWall",Vector3.new(72,3,.8),CFrame.new(0,12,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone)
 for _,x in ipairs({-35,-29,-21,-12,-5,5,12,21,29,35}) do
  part("FrontWallPier",Vector3.new(.45,8.5,.9),CFrame.new(x,6.6,29),Color3.fromRGB(226,211,185),Enum.Material.Limestone)
