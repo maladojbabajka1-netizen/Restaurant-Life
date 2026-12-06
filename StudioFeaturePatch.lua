@@ -187,7 +187,9 @@ local function addCustomer(player)
    task.wait(1)
   end
   if model.Parent and active[model] then
-   active[model]=nil;model:Destroy()
+   active[model]=nil
+   if record.preparedDish and record.preparedDish.Parent then record.preparedDish:Destroy() end
+   model:Destroy()
    NotifyEvent:FireClient(player,"A guest left because their order took too long.")
    StateEvent:FireClient(player,"cleared",{})
   end
@@ -200,7 +202,7 @@ Players.PlayerAdded:Connect(function(player)
  task.delay(2,function() if player.Parent then NotifyEvent:FireClient(player,"Welcome! Open your restaurant, cook each order, then serve it.") end end)
 end)
 Players.PlayerRemoving:Connect(function(player)
- for model,record in pairs(active) do if record.owner==player.UserId then active[model]=nil;model:Destroy() end end
+ for model,record in pairs(active) do if record.owner==player.UserId then active[model]=nil;if record.preparedDish and record.preparedDish.Parent then record.preparedDish:Destroy() end;model:Destroy() end end
  cooking[player]=nil
 end)
 
@@ -235,8 +237,7 @@ OrderEvent.OnServerEvent:Connect(function(player,action,id)
    ingredient:Destroy();pan:Destroy()
    if target.Parent and active[target]==data then
     data.cooked=true
-    local dish=makeDish(data.dish,Vector3.new(-19,3.1,-10))
-    task.delay(8,function() if dish.Parent then dish:Destroy() end end)
+    data.preparedDish=makeDish(data.dish,Vector3.new(-19,3.1,-10))
     StateEvent:FireClient(player,"cooked",{id=data.id})
     NotifyEvent:FireClient(player,""..data.dish.name.." is ready! Serve your guest.")
    end
@@ -247,7 +248,9 @@ OrderEvent.OnServerEvent:Connect(function(player,action,id)
   local cash=player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
   local earned=math.floor(data.dish.price*data.multiplier)
   if cash then cash.Value+=earned end
-  active[target]=nil;target:Destroy()
+  active[target]=nil
+  if data.preparedDish and data.preparedDish.Parent then data.preparedDish:Destroy() end
+  target:Destroy()
   StateEvent:FireClient(player,"cleared",{})
   NotifyEvent:FireClient(player,"Served "..data.dish.name.." to "..data.name.." • +$"..earned)
  end
