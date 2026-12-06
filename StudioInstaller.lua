@@ -571,9 +571,7 @@ local function trackCustomer(model)
         while model.Parent == customers do
             local remaining = math.max(0, math.ceil(expiresAt - os.clock()))
             if label and label.Parent then
-                local original = model.Name
-                local kind = model:GetAttribute("CustomerKind") or "Guest"
-                label.Text = original .. "\n" .. kind .. " • " .. remaining .. "s"
+                label.Text = "WAIT TIME  •  " .. remaining .. "s"
             end
             if remaining <= 0 then break end
             task.wait(5)
@@ -743,7 +741,8 @@ serveButton = button(orderPanel, "COOK & SERVE", UDim2.new(1, -28, 0, 42), UDim2
 end)
 
 -- Settings are collapsed by default, keeping the screen clear.
-local settings\nlocal settingsToggle = button(root, "⚙  CUSTOMIZE", UDim2.fromOffset(145, 42), UDim2.new(1, -161, 0, 16), function()
+local settings
+local settingsToggle = button(root, "⚙  CUSTOMIZE", UDim2.fromOffset(145, 42), UDim2.new(1, -161, 0, 16), function()
     settings.Visible = not settings.Visible
 end)
 settings = panel(root, "SettingsPanel", UDim2.fromOffset(282, 286), UDim2.new(1, -298, 0, 66))
