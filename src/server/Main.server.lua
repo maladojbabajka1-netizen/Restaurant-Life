@@ -108,6 +108,8 @@ local function cookAnimation(dishId)
 end
 
 local active={}
+local nextCustomerId=0
+local tableSpots={Vector3.new(15,3,7),Vector3.new(15,3,-7),Vector3.new(0,3,10),Vector3.new(0,3,21)}
 local function addCustomer(player)
  if #customers:GetChildren()>=Config.MaxCustomers then return end
  local kind=Config.CustomerTypes[math.random(1,#Config.CustomerTypes)]
@@ -120,7 +122,9 @@ local function addCustomer(player)
  end)
  if not ok then return end
  model=result;model.Name=first.." "..last;model.Parent=customers
- model:PivotTo(CFrame.new(math.random(-12,12),3,19))
+ model:PivotTo(CFrame.new(math.random(-12,12),3,27))
+ local humanoid=model:FindFirstChildOfClass("Humanoid")
+ if humanoid then humanoid.WalkSpeed=10 end
  local head=model:FindFirstChild("Head")
  if head then
   local tag=Instance.new("BillboardGui");tag.Size=UDim2.fromOffset(180,55);tag.StudsOffset=Vector3.new(0,3,0);tag.AlwaysOnTop=true;tag.Parent=head
@@ -128,8 +132,23 @@ local function addCustomer(player)
   local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,10);corner.Parent=text
  end
  local dish=Config.Menu[math.random(1,#Config.Menu)]
- active[model]={name=first.." "..last,age=age,kind=kind.name,dish=dish,multiplier=kind.multiplier}
- StateEvent:FireClient(player,"customer",{name=first.." "..last,age=age,kind=kind.name,dish=dish.name,culture=dish.culture,price=math.floor(dish.price*kind.multiplier)})
+ nextCustomerId+=1
+ local customerId=tostring(nextCustomerId)
+ active[model]={id=customerId,owner=player.UserId,name=first.." "..last,age=age,kind=kind.name,dish=dish,multiplier=kind.multiplier}
+ model:SetAttribute("OwnerUserId",player.UserId)
+ model:SetAttribute("CustomerId",customerId)
+ StateEvent:FireClient(player,"customer",{id=customerId,name=first.." "..last,age=age,kind=kind.name,dish=dish.name,culture=dish.culture,price=math.floor(dish.price*kind.multiplier)})
+ task.spawn(function()
+  if humanoid and model.Parent then
+   local destination=tableSpots[math.random(1,#tableSpots)]
+   humanoid:MoveTo(destination)
+   humanoid.MoveToFinished:Wait()
+   if model.Parent then
+    local root=model:FindFirstChild("HumanoidRootPart")
+    if root then root.Anchored=true end
+   end
+  end
+ end)
 end
 
 Players.PlayerAdded:Connect(function(player)
@@ -138,10 +157,12 @@ Players.PlayerAdded:Connect(function(player)
  task.delay(3,function() if player.Parent then NotifyEvent:FireClient(player,"Welcome to Restaurant Life! Take an order, cook it and serve your guest.") end end)
 end)
 
-OrderEvent.OnServerEvent:Connect(function(player,action,customerName)
+OrderEvent.OnServerEvent:Connect(function(player,action,customerId)
  if action~="serve" then return end
  local target,data
- for model,record in pairs(active) do if record.name==customerName and model.Parent then target=model;data=record;break end end
+ for model,record in pairs(active) do
+  if record.id==tostring(customerId) and record.owner==player.UserId and model.Parent then target=model;data=record;break end
+ end
  if not data then NotifyEvent:FireClient(player,"That guest has already left.");return end
  cookAnimation(data.dish.id)
  local cash=player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
