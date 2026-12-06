@@ -10,7 +10,7 @@ A Roblox restaurant simulator prototype set on a Paris boulevard.
 - Players manually cook each guest's order at the kitchen before they can serve it.
 - Cooking uses a short animated stove/pan sequence and creates a prepared dish.
 - Guests have a live 120-second patience countdown and leave when it expires.
-- NPCs receive basic clothing and randomized outfits/colours.
+- NPCs receive basic shirt/pants clothing and stylized body colours.
 - K-pop idol guests use real member names from groups including BTS, BLACKPINK, TWICE, Stray Kids, aespa and NewJeans. They are rare special visitors (0.8% roll); their Roblox characters are generic stylized avatars, not exact real-person face replicas.
 - Celebrity and VIP categories are also rare, with VIPs and celebrities appearing less often than ordinary locals.
 - Responsive HUD shows the current order, wait time, cook action, serve action and open/close control.
