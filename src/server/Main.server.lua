@@ -89,6 +89,7 @@ local function dress(humanoid, model)
 end
 local function addCustomer(player)
  if not world:GetAttribute("IsOpen") or #customers:GetChildren()>=Config.MaxCustomers then return end
+ for _,record in pairs(active) do if record.owner==player.UserId then return end end
  local kind=pickGuest()
  local ordinary=Config.FirstNames[math.random(1,#Config.FirstNames)].." "..Config.LastNames[math.random(1,#Config.LastNames)]
  local name=kind.person or ordinary
