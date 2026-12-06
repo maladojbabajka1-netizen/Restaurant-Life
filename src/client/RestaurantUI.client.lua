@@ -73,4 +73,4 @@ task.spawn(function()
  if cash then cashLabel.Text="CASH  $"..cash.Value;cash.Changed:Connect(function() cashLabel.Text="CASH  $"..cash.Value end) end
  if level then levelLabel.Text="LEVEL  "..level.Value;level.Changed:Connect(function() levelLabel.Text="LEVEL  "..level.Value end) end
 end)
-cookButton.Active=false;serveButton.Active=false
+cookButton.Text="WAITING";serveButton.Text="WAITING"
