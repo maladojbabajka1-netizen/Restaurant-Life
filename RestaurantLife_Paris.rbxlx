@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+<External>null</External><External>nil</External>
+<Item class="Workspace" referent="RBXWorkspace"><Properties><string name="Name">Workspace</string></Properties></Item>
+<Item class="ServerScriptService" referent="RBXServer"><Properties><string name="Name">ServerScriptService</string></Properties>
+<Item class="Script" referent="RBXMain"><Properties><string name="Name">RestaurantLifeMain</string><ProtectedString name="Source"><![CDATA[
+local Players=game:GetService("Players")
+local Lighting=game:GetService("Lighting")
+Lighting.ClockTime=16.5
+local old=workspace:FindFirstChild("RestaurantLife"); if old then old:Destroy() end
+local w=Instance.new("Folder",workspace); w.Name="RestaurantLife"
+local function p(n,s,v,c,m,parent)
+ local a=Instance.new("Part"); a.Name=n; a.Size=s; a.Position=v; a.Anchored=true; a.Material=m or Enum.Material.SmoothPlastic; a.Color=c or Color3.new(1,1,1); a.Parent=parent or w; return a
+end
+local function label(obj,txt)
+ local g=Instance.new("BillboardGui",obj); g.Size=UDim2.fromOffset(260,55); g.AlwaysOnTop=true
+ local t=Instance.new("TextLabel",g); t.Size=UDim2.fromScale(1,1); t.BackgroundTransparency=1; t.Text=txt; t.TextScaled=true; t.Font=Enum.Font.GothamBold; t.TextColor3=Color3.new(1,1,1); t.TextStrokeTransparency=.2
+end
+-- Paris boulevard
+p("Boulevard",Vector3.new(420,1,48),Vector3.new(0,-.5,-20),Color3.fromRGB(55,57,62),Enum.Material.Asphalt)
+p("Sidewalk",Vector3.new(420,1,12),Vector3.new(0,0,10),Color3.fromRGB(190,184,171),Enum.Material.Concrete)
+p("Park",Vector3.new(420,1,100),Vector3.new(0,-.5,130),Color3.fromRGB(80,135,75),Enum.Material.Grass)
+for x=-190,190,20 do p("Lane marking",Vector3.new(10,.12,.5),Vector3.new(x,.1,-20),Color3.fromRGB(245,225,170),Enum.Material.Neon) end
+-- Eiffel Tower landmark
+local tx,tz=125,145; local iron=Color3.fromRGB(91,75,60)
+for _,dx in ipairs({-1,1}) do for _,dz in ipairs({-1,1}) do
+ local leg=p("Eiffel Tower leg",Vector3.new(3,76,3),Vector3.new(tx+dx*18,38,tz+dz*18),iron,Enum.Material.Metal)
+ leg.CFrame=CFrame.new(leg.Position)*CFrame.Angles(0,0,dx*dz*math.rad(12))
+end end
+for _,v in ipairs({{54,18},{32,38},{15,61}}) do p("Tower platform",Vector3.new(v[1],2,v[1]),Vector3.new(tx,v[2],tz),iron,Enum.Material.Metal) end
+p("Tower spire",Vector3.new(3,48,3),Vector3.new(tx,83,tz),iron,Enum.Material.Metal)
+local ts=p("Eiffel Tower sign",Vector3.new(1,1,1),Vector3.new(tx,110,tz),iron); ts.Transparency=1; label(ts,"TOUR EIFFEL • PARIS")
+-- restaurant
+local r=Instance.new("Folder",w); r.Name="La Belle Table"
+local cream=Color3.fromRGB(238,222,194); local red=Color3.fromRGB(104,35,48)
+p("Floor",Vector3.new(64,1,46),Vector3.new(-55,1,35),Color3.fromRGB(222,211,190),Enum.Material.Marble,r)
+p("Back wall",Vector3.new(64,18,1),Vector3.new(-55,10,57),cream,Enum.Material.Marble,r)
+p("Left wall",Vector3.new(1,18,46),Vector3.new(-87,10,35),cream,Enum.Material.Marble,r)
+p("Right wall",Vector3.new(1,18,46),Vector3.new(-23,10,35),cream,Enum.Material.Marble,r)
+p("Front left wall",Vector3.new(20,18,1),Vector3.new(-77,10,12),cream,Enum.Material.Marble,r)
+p("Front right wall",Vector3.new(20,18,1),Vector3.new(-33,10,12),cream,Enum.Material.Marble,r)
+p("Roof",Vector3.new(66,1,48),Vector3.new(-55,19,35),red,Enum.Material.Slate,r)
+p("Awning",Vector3.new(66,2,7),Vector3.new(-55,18,7),red,Enum.Material.Fabric,r)
+local title=p("Restaurant sign",Vector3.new(22,4,.7),Vector3.new(-55,18,5),red,Enum.Material.Wood,r); label(title,"LA BELLE TABLE")
+for _,x in ipairs({-78,-32}) do local win=p("Window",Vector3.new(16,11,.4),Vector3.new(x,9,11.3),Color3.fromRGB(115,166,185),Enum.Material.Glass,r); win.Transparency=.35 end
+for row=0,1 do for col=0,2 do local x=-77+col*22; local z=25+row*19
+ p("Dining table",Vector3.new(9,1,7),Vector3.new(x,4,z),Color3.fromRGB(105,62,43),Enum.Material.Wood,r)
+ p("Table leg",Vector3.new(1,3,1),Vector3.new(x,2.5,z),Color3.fromRGB(65,48,38),Enum.Material.Wood,r)
+ for _,side in ipairs({-1,1}) do p("Chair",Vector3.new(3,3,3),Vector3.new(x+side*7,2.5,z),red,Enum.Material.Wood,r) end
+end end
+-- kitchen
+local k=Instance.new("Folder",r); k.Name="Kitchen"
+p("Stainless counter",Vector3.new(28,3,6),Vector3.new(-55,3,51),Color3.fromRGB(85,91,97),Enum.Material.Metal,k)
+for i=0,2 do local stove=p("Stove burner",Vector3.new(6,.5,5),Vector3.new(-64+i*9,5,47),Color3.fromRGB(35,38,42),Enum.Material.Metal,k)
+ local pr=Instance.new("ProximityPrompt",stove); pr.ActionText="Cook"; pr.ObjectText="Kitchen stove"; pr.KeyboardKeyCode=Enum.KeyCode.E; pr.HoldDuration=.5
+ pr.Triggered:Connect(function(player) pr.Enabled=false; pr.ObjectText="Cooking..."; local f=Instance.new("Fire",stove); task.wait(6); f:Destroy(); pr.ObjectText="Meal ready"; pr.ActionText="Cook again"; pr.Enabled=true end)
+end
+-- door toggle
+local door=p("Front door",Vector3.new(5,12,1),Vector3.new(-55,7,12),Color3.fromRGB(91,52,36),Enum.Material.Wood,r)
+local dp=Instance.new("ProximityPrompt",door); dp.ActionText="Close restaurant"; dp.ObjectText="Entrance"; dp.KeyboardKeyCode=Enum.KeyCode.E
+local open=true
+dp.Triggered:Connect(function() open=not open; door.CanCollide=not open; door.Transparency=open and .2 or 0; dp.ActionText=open and "Close restaurant" or "Open restaurant" end)
+-- customer queue
+local customers=Instance.new("Folder",w); customers.Name="Customers"
+local normals={"Camille","Luca","Amelie","Matteo","Sofia","Noah","Chloe","Theo"}
+local idols={"Jungkook","Jimin","V","Jennie","Jisoo","Lisa","Felix","Karina"}
+local function customer(name,famous)
+ local model=Instance.new("Model",customers); model.Name=name
+ local torso=p("Torso",Vector3.new(2,2.5,1),Vector3.new(math.random(-72,-38),4,math.random(16,42)),famous and Color3.fromRGB(45,55,90) or Color3.fromRGB(math.random(50,220),math.random(50,220),math.random(50,220)),Enum.Material.Fabric,model)
+ local head=p("Head",Vector3.new(1.5,1.5,1.5),torso.Position+Vector3.new(0,2,0),Color3.fromRGB(232,190,157),nil,model); head.Shape=Enum.PartType.Ball; label(head,(famous and "★ " or "")..name)
+ local pr=Instance.new("ProximityPrompt",torso); pr.ActionText="Serve"; pr.ObjectText=name.." • order waiting"; pr.KeyboardKeyCode=Enum.KeyCode.E
+ pr.Triggered:Connect(function(player) local stats=player:FindFirstChild("leaderstats"); if stats then stats.Cash.Value+=famous and 250 or 35 end; model:Destroy() end)
+end
+Players.PlayerAdded:Connect(function(player)
+ local ls=Instance.new("Folder",player); ls.Name="leaderstats"
+ local cash=Instance.new("IntValue",ls); cash.Name="Cash"; cash.Value=750
+ local sp=Instance.new("SpawnLocation",w); sp.Name="Restaurant Spawn"; sp.Position=Vector3.new(-55,2,24); sp.Size=Vector3.new(8,1,8); sp.Anchored=true; sp.Neutral=true
+end)
+task.spawn(function() while true do task.wait(12); if open and #customers:GetChildren()<7 then local famous=math.random()<.008; customer(famous and idols[math.random(#idols)] or normals[math.random(#normals)],famous) end end end)
+print("Restaurant Life Paris Edition loaded")
+]]></ProtectedString><bool name="Disabled">false</bool></Properties></Item></Item>
+<Item class="Lighting" referent="RBXLighting"><Properties><string name="Name">Lighting</string></Properties></Item>
+<Item class="StarterPlayer" referent="RBXStarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBXReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item>
+<Item class="Players" referent="RBXPlayers"><Properties><string name="Name">Players</string></Properties></Item>
+<Item class="SoundService" referent="RBXSoundService"><Properties><string name="Name">SoundService</string></Properties></Item>
+<Item class="HttpService" referent="RBXHttpService"><Properties><string name="Name">HttpService</string></Properties></Item>
+</roblox>
