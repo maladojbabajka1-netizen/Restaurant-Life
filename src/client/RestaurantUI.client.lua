@@ -150,7 +150,8 @@ serveButton = button(orderPanel, "COOK & SERVE", UDim2.new(1, -28, 0, 42), UDim2
 end)
 
 -- Settings are collapsed by default, keeping the screen clear.
-local settings\nlocal settingsToggle = button(root, "⚙  CUSTOMIZE", UDim2.fromOffset(145, 42), UDim2.new(1, -161, 0, 16), function()
+local settings
+local settingsToggle = button(root, "⚙  CUSTOMIZE", UDim2.fromOffset(145, 42), UDim2.new(1, -161, 0, 16), function()
     settings.Visible = not settings.Visible
 end)
 settings = panel(root, "SettingsPanel", UDim2.fromOffset(282, 286), UDim2.new(1, -298, 0, 66))
