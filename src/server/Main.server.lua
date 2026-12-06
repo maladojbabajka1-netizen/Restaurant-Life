@@ -82,10 +82,10 @@ local function dress(humanoid, model)
  desc.BodyTypeScale=.15; desc.ProportionScale=.2
  pcall(function() humanoid:ApplyDescription(desc) end)
  local colors=Instance.new("BodyColors")
- colors.HeadColor=BrickColor.new("Light orange")
- colors.LeftArmColor=BrickColor.new("Light orange"); colors.RightArmColor=BrickColor.new("Light orange")
- colors.LeftLegColor=BrickColor.new("Dark stone grey"); colors.RightLegColor=BrickColor.new("Dark stone grey")
- colors.TorsoColor=BrickColor.new("Bright blue"); colors.Parent=model
+ colors.HeadColor3=Color3.fromRGB(255,204,153)
+ colors.LeftArmColor3=Color3.fromRGB(255,204,153); colors.RightArmColor3=Color3.fromRGB(255,204,153)
+ colors.LeftLegColor3=Color3.fromRGB(65,68,76); colors.RightLegColor3=Color3.fromRGB(65,68,76)
+ colors.TorsoColor3=Color3.fromRGB(65,112,150); colors.Parent=model
 end
 local function addCustomer(player)
  if not world:GetAttribute("IsOpen") or #customers:GetChildren()>=Config.MaxCustomers then return end
