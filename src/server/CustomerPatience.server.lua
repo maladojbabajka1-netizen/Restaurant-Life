@@ -29,7 +29,17 @@ local function trackCustomer(model)
                 local oldLabel = tag:FindFirstChildOfClass("TextLabel")
                 if oldLabel then
                     tag.Size = UDim2.fromOffset(190, 72)
-                    label = oldLabel
+                    oldLabel.Size = UDim2.new(1, 0, 0, 48)
+                    label = Instance.new("TextLabel")
+                    label.Name = "PatienceTimer"
+                    label.Size = UDim2.new(1, 0, 0, 22)
+                    label.Position = UDim2.new(0, 0, 1, -22)
+                    label.BackgroundColor3 = Color3.fromRGB(57, 72, 60)
+                    label.BackgroundTransparency = 0.1
+                    label.TextColor3 = Color3.fromRGB(255, 246, 220)
+                    label.TextScaled = true
+                    label.Font = Enum.Font.GothamBold
+                    label.Parent = tag
                 end
             end
         end
