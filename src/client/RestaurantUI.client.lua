@@ -51,7 +51,7 @@ StateEvent.OnClientEvent:Connect(function(kind,data)
  if kind=="customer" then
   currentId=data.id;cooked=false;busy=false
   order.Text=tostring(data.name).."  •  "..tostring(data.kind).."\nWants: "..tostring(data.dish).." ("..tostring(data.culture)..")\nOrder value: $"..tostring(data.price)
-  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";cookButton.Text="COOK ORDER";serveButton.Text="WAITING"
+  timer.Text="WAIT TIME  120s";cookButton.Text="COOK ORDER";serveButton.Text="WAITING"
  elseif kind=="timer" and data.id==currentId then
   timer.Text="WAIT TIME  "..tostring(data.remaining).."s"
  elseif kind=="cooking" then
@@ -60,7 +60,7 @@ StateEvent.OnClientEvent:Connect(function(kind,data)
   cooked=true;busy=false;cookButton.Text="READY";serveButton.Text="SERVE"
  elseif kind=="cleared" then
   currentId=nil;cooked=false;busy=false;order.Text="Waiting for a guest...";timer.Text="WAIT TIME  --"
-  cookButton.Text="COOK ORDER";cookButton.Text="WAITING";serveButton.Text="WAITING"
+  cookButton.Text="WAITING";serveButton.Text="WAITING"
  elseif kind=="open" then
   openButton.Text=data.value and "CLOSE RESTAURANT" or "OPEN RESTAURANT"
   openButton.BackgroundColor3=data.value and Color3.fromRGB(211,119,99) or green
