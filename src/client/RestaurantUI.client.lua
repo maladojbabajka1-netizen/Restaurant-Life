@@ -33,12 +33,12 @@ local function shirtButton(parent,text,pos,size,callback)
 end
 local top=Instance.new("Frame");top.Size=UDim2.new(0,310,0,72);top.Position=UDim2.new(0,16,0,16);top.BackgroundColor3=cream;top.Parent=gui;round(top,18);outline(top)
 makeLabel(top,"🍽  RESTAURANT LIFE",UDim2.new(0,14,0,7),UDim2.new(1,-28,0,30),20).Font=Enum.Font.GothamBold
-local cashLabel=makeLabel(top,"Cash  •  $750",UDim2.new(0,15,0,39),UDim2.new(1,-30,0,22),16)
+local cashLabel=makeLabel(top,"Cash  •  $"..Config.StartingCash,UDim2.new(0,15,0,39),UDim2.new(1,-30,0,22),16)
 local panel=Instance.new("Frame");panel.Size=UDim2.new(0,315,0,205);panel.Position=UDim2.new(0,16,1,-221);panel.BackgroundColor3=cream;panel.Parent=gui;round(panel,18);outline(panel)
 makeLabel(panel,"TODAY'S GUEST",UDim2.new(0,14,0,10),UDim2.new(1,-28,0,24),15).Font=Enum.Font.GothamBold
 local orderLabel=makeLabel(panel,"Waiting for your first customer...",UDim2.new(0,14,0,40),UDim2.new(1,-28,0,92),15)
 shirtButton(panel,"Cook & Serve",UDim2.new(0,14,1,-56),UDim2.new(1,-28,0,42),function()
- if currentCustomer then OrderEvent:FireServer("serve",currentCustomer);currentCustomer=nil;orderLabel.Text="Cooking your guest's order..." end
+ if currentCustomer then OrderEvent:FireServer("serve",currentCustomer);currentCustomer=nil;orderLabel.Text="Cooking your guest's order..." else notify("No active order yet — wait for a guest!") end
 end)
 local settings=Instance.new("Frame");settings.Size=UDim2.new(0,292,0,270);settings.Position=UDim2.new(1,-308,0,16);settings.BackgroundColor3=cream;settings.Parent=gui;round(settings,18);outline(settings)
 makeLabel(settings,"✦ RESTAURANT STUDIO",UDim2.new(0,10,0,8),UDim2.new(1,-20,0,28),16).Font=Enum.Font.GothamBold
@@ -62,7 +62,7 @@ end
 NotifyEvent.OnClientEvent:Connect(notify)
 StateEvent.OnClientEvent:Connect(function(kind,data)
  if kind=="customer" then
-  currentCustomer=data.name
+  currentCustomer=data.id
   orderLabel.Text=data.name.."  •  "..data.kind.."\n"..data.age.."\nWants: "..data.dish.." ("..data.culture..")\nOrder value: $"..data.price
  end
 end)
